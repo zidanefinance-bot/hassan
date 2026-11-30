@@ -233,7 +233,7 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     if (!c) throw httpError(404, "Not found");
     need(req.user, [...CONTACT_READ[c.type], "money"]);
     if (!seesMoney(req.user, c.type)) throw httpError(403, "Statements are for Accounts");
-    const f = await statementPdf(db, id(req), req.query.from, req.query.to);
+    const f = await statementPdf(db, id(req), req.query.from, req.query.to, { only: req.query.only, days: req.query.days });
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `${req.query.download ? "attachment" : "inline"}; filename="${f.filename}"`);
     res.send(f.buffer);

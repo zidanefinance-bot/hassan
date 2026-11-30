@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Badge, fmtDate, KIND, Loading, money, num, PageHead, today, useAuth, useLoad } from "../lib.jsx";
-import ShareButton from "../components/ShareButton.jsx";
+import StatementSend from "../components/StatementSend.jsx";
 
 const TABS = [["pnl", "Profit & Loss", "reports.finance"], ["job-profit", "Job profit", "profit.view"], ["receivables", "Receivables", "*"], ["payables", "Payables", "reports.finance"], ["inventory", "Inventory", "reports.finance"], ["sales-by-customer", "Sales by customer", "*"], ["sales-by-item", "Sales by item", "reports.finance"], ["tax", "Sales tax", "reports.finance"], ["balance-sheet", "Balance sheet", "reports.finance"], ["trial-balance", "Trial balance", "reports.finance"]];
 const AS_OF = ["balance-sheet", "trial-balance"];
@@ -53,7 +53,7 @@ function Aging({ d, kind }) {
         <div key={g.id} className="card flush">
           <div className="pad row-between">
             <div><Link to={`/contacts/${g.id}`}><b>{g.name}</b></Link> <span className="muted small">· {money(g.total)}{g.late > 0 && <> · <b className="neg">overdue {money(g.late)}</b></>}</span></div>
-            <div className="actions"><a className="btn sm" href={`/api/contacts/${g.id}/statement.pdf?download=1`}>⬇ Statement</a><ShareButton className="btn sm" url={`/api/contacts/${g.id}/statement.pdf`} title={`Statement · ${g.name}`} text={`Statement of account · ${g.name}`} label="Share" /></div>
+            <div className="actions"><StatementSend small contactId={g.id} name={g.name} initial={late ? "overdue" : "due15"} /></div>
           </div>
           <table className="table compact">
             <thead><tr><th>{isInv ? "Invoice" : "Bill"}</th><th>Date</th><th>{isInv ? "Customer PO" : "Ref"}</th><th>Due</th><th>Status</th><th className="r">Amount</th><th className="r">Balance</th></tr></thead>

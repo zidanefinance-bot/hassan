@@ -1559,3 +1559,18 @@ test("statement: unpaid invoices one by one with days overdue and aging, and a P
   assert.equal(f.buffer.subarray(0, 4).toString(), "%PDF");
   assert.match(f.filename, /^Statement-/);
 });
+
+test("payment reminder PDF: only overdue, or overdue + due within N days, no ledger", async () => {
+  const db = openDb(":memory:");
+  ensureAdmin(db);
+  seedDemo(db);
+  const cust = db.prepare("SELECT id FROM contacts WHERE type = 'customer' ORDER BY id DESC LIMIT 1").get().id;
+  const item = db.prepare("SELECT id FROM items LIMIT 1").get().id;
+  const today = new Date().toISOString().slice(0, 10), plus = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  for (const due of [plus(-10), plus(5), plus(40)]) B.saveDocument(db, 1, { kind: "invoice", contact_id: cust, date: today, due_date: due, status: "open", lines: [{ item_id: item, qty: 1, rate: 100 }] });
+  const { statementPdf } = await import("./statementPdf.js");
+  const over = await statementPdf(db, cust, "", "", { only: "overdue" });
+  const soon = await statementPdf(db, cust, "", "", { only: "due", days: 15 });
+  assert.match(over.filename, /^Payment-reminder-/);
+  assert.ok(soon.buffer.length > 1000 && over.buffer.length > 1000);
+});

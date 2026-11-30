@@ -1,4 +1,4 @@
-import ShareButton from "../components/ShareButton.jsx";
+import StatementSend from "../components/StatementSend.jsx";
 import React, { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Comments from "../components/Comments.jsx";
@@ -78,8 +78,7 @@ function Statement({ contactId, isCust }) {
         <div className="actions">
           <input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} aria-label="From" /><span className="muted">to</span>
           <input type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} aria-label="To" />
-          <a className="btn" href={`/api/contacts/${contactId}/statement.pdf?from=${range.from}&to=${range.to}&download=1`}>⬇ PDF</a>
-          <ShareButton url={`/api/contacts/${contactId}/statement.pdf?from=${range.from}&to=${range.to}`} title="Statement of account" text="Statement of account" />
+          <StatementSend contactId={contactId} from={range.from} to={range.to} />
         </div>
       </div>
       <Loading state={state}>{(st) => (

@@ -599,3 +599,6 @@ td.nowrap, .nowrap { white-space: nowrap; }
 .aging-strip div.late b { color: #b42318; }
 .aging-strip small { display: block; color: var(--muted); font-size: 11px; }
 @media (max-width: 640px) { .aging-strip { grid-template-columns: repeat(3, 1fr); } }
+.send-what { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.send-what select { width: auto; }
+.send-what select.sm { padding: 4px 8px; font-size: 13px; }

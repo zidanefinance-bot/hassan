@@ -10,8 +10,17 @@ const RED = "#C22A2F", INK = "#1D2433", MUTED = "#6B7587", LINE = "#E2E5EB", SOF
 const rs = (n) => Number(n || 0).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dt = (d) => (d && d > "0001" && d < "9999" ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "");
 
-export function statementPdf(db, contactId, from, to) {
+// only: "overdue" = just the overdue invoices; "due" = overdue plus those falling due within `days` days.
+// Either makes a short payment reminder (no ledger) instead of the full statement.
+export function statementPdf(db, contactId, from, to, { only = "", days = 15 } = {}) {
   const st = statement(db, contactId, from || undefined, to || undefined);
+  const reminder = only === "overdue" || only === "due";
+  if (reminder) {
+    const n = Math.max(0, Math.min(365, Number(days) || 15));
+    const items = st.open.items.filter((i) => i.days_overdue > 0 || (only === "due" && i.due_in <= n));
+    st.open = { ...st.open, items, total: Math.round(items.reduce((s, i) => s + i.balance, 0) * 100) / 100 };
+    st.reminderTitle = only === "overdue" ? "Overdue invoices" : `Overdue and due in the next ${n} days`;
+  }
   const c = db.prepare("SELECT * FROM contacts WHERE id = ?").get(contactId);
   const co = getSetting(db, "company") || {};
   const cust = c.type === "customer";
@@ -23,9 +32,9 @@ export function statementPdf(db, contactId, from, to) {
   // header
   if (existsSync(LOGO)) pdf.image(LOGO, L, 36, { width: 130 }); else pdf.fillColor(RED).font("Helvetica-Bold").fontSize(18).text(co.name || "Zidane Corporation", L, 40);
   pdf.fillColor(MUTED).font("Helvetica").fontSize(8.5).text([co.address, co.phone, co.email].filter(Boolean).join("\n"), L, 92, { width: W * 0.55 });
-  pdf.fillColor(RED).font("Helvetica-Bold").fontSize(17).text("STATEMENT OF ACCOUNT", L, 40, { width: W, align: "right" });
+  pdf.fillColor(RED).font("Helvetica-Bold").fontSize(17).text(reminder ? "PAYMENT REMINDER" : "STATEMENT OF ACCOUNT", L, 40, { width: W, align: "right" });
   const period = st.from && st.from !== "0000-01-01" ? `${dt(st.from)} to ${dt(st.to && st.to < "9999" ? st.to : new Date().toISOString().slice(0, 10))}` : `Up to ${dt(st.to && st.to < "9999" ? st.to : new Date().toISOString().slice(0, 10))}`;
-  pdf.fillColor(MUTED).font("Helvetica").fontSize(9).text(`${period}\nPrinted ${dt(new Date().toISOString().slice(0, 10))}`, L, 62, { width: W, align: "right" });
+  pdf.fillColor(MUTED).font("Helvetica").fontSize(9).text(`${reminder ? `As on ${dt(new Date().toISOString().slice(0, 10))}` : period}\nPrinted ${dt(new Date().toISOString().slice(0, 10))}`, L, 62, { width: W, align: "right" });
   let y = 140;
   pdf.fillColor(MUTED).fontSize(8).text(cust ? "CUSTOMER" : "SUPPLIER", L, y);
   pdf.fillColor(INK).font("Helvetica-Bold").fontSize(12).text(c.name, L, y + 11);
@@ -33,7 +42,7 @@ export function statementPdf(db, contactId, from, to) {
   // the amount due, boxed on the right
   const bx = L + W - 200;
   pdf.roundedRect(bx, y, 200, 62, 6).fillAndStroke(st.open.overdue > 0 ? REDBG : SOFT, LINE);
-  pdf.fillColor(MUTED).fontSize(8).text(cust ? "TOTAL DUE FROM YOU" : "TOTAL WE OWE", bx + 12, y + 9);
+  pdf.fillColor(MUTED).fontSize(8).text(reminder ? "AMOUNT DUE" : cust ? "TOTAL DUE FROM YOU" : "TOTAL WE OWE", bx + 12, y + 9);
   pdf.fillColor(INK).font("Helvetica-Bold").fontSize(15).text(`Rs ${rs(st.open.total)}`, bx + 12, y + 21);
   if (st.open.overdue > 0) pdf.fillColor(RED).font("Helvetica-Bold").fontSize(9).text(`Overdue: Rs ${rs(st.open.overdue)}`, bx + 12, y + 42);
   y = Math.max(pdf.y, y + 62) + 18;
@@ -60,8 +69,8 @@ export function statementPdf(db, contactId, from, to) {
   const section = (t) => { if (y + 60 > BOTTOM) { pdf.addPage(); y = 40; } pdf.fillColor(INK).font("Helvetica-Bold").fontSize(11).text(t, L, y); y = pdf.y + 6; };
 
   // 1. open invoices
-  section(cust ? "Unpaid invoices" : "Unpaid bills");
-  if (!st.open.items.length) { pdf.fillColor(MUTED).font("Helvetica").fontSize(9).text("Nothing outstanding. Thank you!", L, y); y = pdf.y + 14; }
+  section(reminder ? st.reminderTitle : cust ? "Unpaid invoices" : "Unpaid bills");
+  if (!st.open.items.length) { pdf.fillColor(MUTED).font("Helvetica").fontSize(9).text(reminder ? "Nothing due. Thank you!" : "Nothing outstanding. Thank you!", L, y); y = pdf.y + 14; }
   else {
     table([[cust ? "Invoice" : "Bill", 78, "left"], ["Date", 62, "left"], [cust ? "Your PO" : "Ref", 78, "left"], ["Due", 62, "left"], ["Status", 75, "left"], ["Amount", 60, "right"], ["Paid", 50, "right"], ["Balance", W - 465, "right"]],
       st.open.items.map((i) => {
@@ -69,7 +78,8 @@ export function statementPdf(db, contactId, from, to) {
         return { cells: [i.number, dt(i.date), i.po || "", i.due_date ? dt(i.due_date) : "On receipt", late ? `${i.days_overdue} day${i.days_overdue === 1 ? "" : "s"} overdue` : i.due_in ? `due in ${i.due_in} day${i.due_in === 1 ? "" : "s"}` : "due today", rs(i.total), i.paid ? rs(i.paid) : "", rs(i.balance)],
           _bg: late ? REDBG : null, _color: late ? { 4: RED } : null, _bold: { 7: true, 4: late } };
       }), { total: ["Total", "", "", "", "", "", "", rs(st.open.total)] });
-    // how late, in buckets
+    // how late, in buckets (the full statement only)
+    if (!reminder) {
     const B = [["Not due yet", "not_due"], ["1-30 days", "1-30"], ["31-60 days", "31-60"], ["61-90 days", "61-90"], ["Over 90 days", "90+"]];
     const bw = W / B.length;
     B.forEach(([label, k], i) => {
@@ -79,6 +89,14 @@ export function statementPdf(db, contactId, from, to) {
       pdf.fillColor(late ? RED : INK).font("Helvetica-Bold").fontSize(10).text(rs(st.open.aging[k]), x + 8, y + 18, { width: bw - 16 });
     });
     y += 50;
+    }
+  }
+
+  if (reminder) {
+    pdf.fillColor(INK).font("Helvetica").fontSize(9.5).text(cust ? "Kindly arrange payment of the above at your earliest. If already paid, please share the payment details so we can update our records. Thank you!" : "Balance as per our books.", L, y + 8, { width: W });
+    if (co.bank_details) pdf.fillColor(MUTED).fontSize(8.5).text(co.bank_details, L, pdf.y + 8, { width: W });
+    pdf.end();
+    return done.then((buffer) => ({ buffer, filename: `Payment-reminder-${String(c.name).replace(/[^\w]+/g, "-").replace(/-+$/, "")}-${new Date().toISOString().slice(0, 10)}.pdf` }));
   }
 
   // 2. the ledger
