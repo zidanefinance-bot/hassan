@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Badge, fmtDate, KIND, Loading, money, num, PageHead, today, useAuth, useLoad } from "../lib.jsx";
+import ShareButton from "../components/ShareButton.jsx";
 
 const TABS = [["pnl", "Profit & Loss", "reports.finance"], ["job-profit", "Job profit", "profit.view"], ["receivables", "Receivables", "*"], ["payables", "Payables", "reports.finance"], ["inventory", "Inventory", "reports.finance"], ["sales-by-customer", "Sales by customer", "*"], ["sales-by-item", "Sales by item", "reports.finance"], ["tax", "Sales tax", "reports.finance"], ["balance-sheet", "Balance sheet", "reports.finance"], ["trial-balance", "Trial balance", "reports.finance"]];
 const AS_OF = ["balance-sheet", "trial-balance"];
@@ -30,8 +31,41 @@ function csv(name, header, rows) {
 const EXP = [["late", "Late"], ["today", "Today"], ["1-10", "1–10 days"], ["11-20", "11–20 days"], ["21-30", "21–30 days"], ["30+", "30+ days"]];
 function Aging({ d, kind }) {
   const b = ["current", "1-30", "31-60", "61-90", "90+"];
+  const qs = new URLSearchParams(useLocation().search);
+  const [late, setLate] = useState(qs.get("overdue") === "1");
+  const [who, setWho] = useState("");
+  const isInv = kind === "invoice";
+  const docs = d.documents.filter((x) => (!late || x.due_in < 0) && (!who || String(x.contact_id) === who));
+  const byContact = new Map();
+  for (const x of docs) { const g = byContact.get(x.contact_id) || { id: x.contact_id, name: x.contact_name, rows: [], total: 0, late: 0 }; g.rows.push(x); g.total += x.balance; if (x.due_in < 0) g.late += x.balance; byContact.set(x.contact_id, g); }
+  const groups = [...byContact.values()].sort((a, b2) => b2.late - a.late || b2.total - a.total);
   return (
     <>
+      <h3>{isInv ? "Invoice by invoice" : "Bill by bill"}</h3>
+      <div className="chips">
+        <button className={`chip ${!late ? "on" : ""}`} onClick={() => setLate(false)}>All unpaid <span className="n">{d.documents.length}</span></button>
+        <button className={`chip ${late ? "on" : ""}`} onClick={() => setLate(true)}>Overdue only <span className="n">{d.documents.filter((x) => x.due_in < 0).length}</span></button>
+        <select style={{ width: "auto", minWidth: 200 }} value={who} onChange={(e) => setWho(e.target.value)} aria-label={isInv ? "Customer" : "Supplier"}>
+          <option value="">{isInv ? "All customers" : "All suppliers"}</option>{d.contacts.map((c) => <option key={c.contact_id} value={c.contact_id}>{c.name}</option>)}
+        </select>
+      </div>
+      {groups.length === 0 ? <div className="empty">{late ? "Nothing overdue. 👍" : "Nothing unpaid."}</div> : groups.map((g) => (
+        <div key={g.id} className="card flush">
+          <div className="pad row-between">
+            <div><Link to={`/contacts/${g.id}`}><b>{g.name}</b></Link> <span className="muted small">· {money(g.total)}{g.late > 0 && <> · <b className="neg">overdue {money(g.late)}</b></>}</span></div>
+            <div className="actions"><a className="btn sm" href={`/api/contacts/${g.id}/statement.pdf?download=1`}>⬇ Statement</a><ShareButton className="btn sm" url={`/api/contacts/${g.id}/statement.pdf`} title={`Statement · ${g.name}`} text={`Statement of account · ${g.name}`} label="Share" /></div>
+          </div>
+          <table className="table compact">
+            <thead><tr><th>{isInv ? "Invoice" : "Bill"}</th><th>Date</th><th>{isInv ? "Customer PO" : "Ref"}</th><th>Due</th><th>Status</th><th className="r">Amount</th><th className="r">Balance</th></tr></thead>
+            <tbody>{g.rows.map((x) => (
+              <tr key={x.id} className={x.due_in < 0 ? "row-late" : ""}><td><Link to={`/${KIND[kind].path}/${x.id}`}><b>{x.number}</b></Link></td><td className="nowrap">{fmtDate(x.date)}</td><td>{(isInv ? x.job_po || x.reference : x.reference) || "—"}</td>
+                <td className="nowrap">{x.due_date ? fmtDate(x.due_date) : "—"}</td>
+                <td>{x.due_in < 0 ? <span className="badge red">{-x.due_in} day{x.due_in === -1 ? "" : "s"} overdue</span> : x.due_in === 0 ? <span className="badge amber">due today</span> : <span className="muted small">due in {x.due_in} day{x.due_in === 1 ? "" : "s"}</span>}</td>
+                <td className="r">{money(x.total)}</td><td className="r"><b>{money(x.balance)}</b></td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      ))}
       <h3>Expected {kind === "invoice" ? "from customers" : "to suppliers"}, by due date</h3>
       <div className="card flush"><table className="table">
         <thead><tr><th>{kind === "invoice" ? "Customer" : "Supplier"}</th>{EXP.map(([k, l]) => <th key={k} className={`r ${k === "late" ? "neg" : ""}`}>{l}</th>)}<th className="r">Total</th></tr></thead>
@@ -44,12 +78,6 @@ function Aging({ d, kind }) {
         <thead><tr><th>{kind === "invoice" ? "Customer" : "Supplier"}</th>{b.map((k) => <th key={k} className="r">{k}</th>)}<th className="r">Total</th></tr></thead>
         <tbody>{d.contacts.map((c) => <tr key={c.contact_id}><td><Link to={`/contacts/${c.contact_id}`}>{c.name}</Link></td>{b.map((k) => <td key={k} className="r">{c[k] ? money(c[k]) : "—"}</td>)}<td className="r"><b>{money(c.total)}</b></td></tr>)}</tbody>
         <tfoot><tr><td>Total</td>{b.map((k) => <td key={k} className="r">{money(d.buckets[k])}</td>)}<td className="r">{money(d.total)}</td></tr></tfoot>
-      </table></div>
-      <h3>Open {kind === "invoice" ? "invoices" : "bills"}</h3>
-      <div className="card flush"><table className="table">
-        <thead><tr><th>Number</th><th>{kind === "invoice" ? "Customer" : "Supplier"}</th><th>Due</th><th>Days</th><th className="r">Total</th><th className="r">Balance</th></tr></thead>
-        <tbody>{d.documents.map((x) => <tr key={x.id}><td><Link to={`/${KIND[kind].path}/${x.id}`}>{x.number}</Link></td><td>{x.contact_name}</td><td>{fmtDate(x.due_date)}</td>
-          <td className={x.due_in < 0 ? "neg" : "muted"}>{x.due_in < 0 ? `${-x.due_in} day${x.due_in === -1 ? "" : "s"} late` : x.due_in === 0 ? "today" : `in ${x.due_in} day${x.due_in === 1 ? "" : "s"}`}</td><td className="r">{money(x.total)}</td><td className="r">{money(x.balance)}</td></tr>)}</tbody>
       </table></div>
     </>
   );

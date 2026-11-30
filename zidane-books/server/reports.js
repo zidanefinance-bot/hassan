@@ -6,8 +6,8 @@ import { jobEconomics, jobList, OPS_STATUSES, procurementList, uninvoicedDcs } f
 const ISSUED = "status = 'open'";
 
 function balances(db, kind, on = today()) {
-  return db.prepare(`SELECT d.*, c.name AS contact_name, ${PAID_SQL} AS paid
-    FROM documents d JOIN contacts c ON c.id = d.contact_id WHERE d.kind = ? AND d.${ISSUED}`).all(kind)
+  return db.prepare(`SELECT d.*, c.name AS contact_name, j.customer_po_number AS job_po, j.number AS job_number, ${PAID_SQL} AS paid
+    FROM documents d JOIN contacts c ON c.id = d.contact_id LEFT JOIN jobs j ON j.id = d.job_id WHERE d.kind = ? AND d.${ISSUED} ORDER BY COALESCE(d.due_date, d.date), d.id`).all(kind)
     .map((d) => ({ ...d, paid: round2(d.paid), balance: round2(d.total - d.paid), display_status: displayStatus(d, d.paid, on) }))
     .filter((d) => d.balance > 0.001);
 }

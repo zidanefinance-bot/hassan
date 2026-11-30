@@ -589,3 +589,13 @@ td.nowrap, .nowrap { white-space: nowrap; }
 @media print { .ayah { display: none; } }
 .stat .reveal-open { font: inherit; color: inherit; display: inline; }
 .stat .reveal-sub { display: block; font-size: 12px; font-weight: 400; margin-top: 4px; }
+/* statement: unpaid invoices, oldest first */
+.open-items { margin-bottom: 18px; }
+.open-items h4 { margin: 0 0 8px; }
+.row-late td { background: #fff1f0; }
+.aging-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+.aging-strip div { background: var(--bg, #f5f6f8); border: 1px solid var(--line, #e2e5eb); border-radius: 8px; padding: 8px 10px; }
+.aging-strip div.late { background: #fff1f0; border-color: #f5b5b0; }
+.aging-strip div.late b { color: #b42318; }
+.aging-strip small { display: block; color: var(--muted); font-size: 11px; }
+@media (max-width: 640px) { .aging-strip { grid-template-columns: repeat(3, 1fr); } }

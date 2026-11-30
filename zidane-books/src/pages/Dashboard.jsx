@@ -146,7 +146,7 @@ function FullHome({ onFinanceView }) {
               </div>
             )}
             <div className="stats">
-              {k.receivables !== undefined && <Stat label="Customer outstanding" value={money(k.receivables)} to="/reports?tab=receivables" sub={k.aging && (k.aging.buckets["31-60"] + k.aging.buckets["61-90"] + k.aging.buckets["90+"]) > 0 ? <span className="neg">{money(k.aging.buckets["31-60"] + k.aging.buckets["61-90"] + k.aging.buckets["90+"])} over 30 days late</span> : null} />}
+              {k.receivables !== undefined && <Stat label="Customer outstanding" value={money(k.receivables)} to={`/reports?tab=receivables${k.aging && (k.aging.buckets["1-30"] + k.aging.buckets["31-60"] + k.aging.buckets["61-90"] + k.aging.buckets["90+"]) > 0 ? "&overdue=1" : ""}`} sub={k.aging && (k.aging.buckets["31-60"] + k.aging.buckets["61-90"] + k.aging.buckets["90+"]) > 0 ? <span className="neg">{money(k.aging.buckets["31-60"] + k.aging.buckets["61-90"] + k.aging.buckets["90+"])} over 30 days late</span> : null} />}
               {k.payables !== undefined && <Stat label="Supplier payable" value={money(k.payables)} to="/reports?tab=payables" />}
               {k.orders_in_hand && <Stat label="Orders in hand (not invoiced yet)" value={money(k.orders_in_hand.to_invoice)} to="/jobs" sub={<span className="muted">{k.orders_in_hand.jobs} open Job{k.orders_in_hand.jobs === 1 ? "" : "s"} · total value {money(k.orders_in_hand.value)}</span>} />}
               {k.open_quotes !== undefined && <Stat label="Open enquiries & quotes" value={money(k.open_quotes)} to="/quotes" />}

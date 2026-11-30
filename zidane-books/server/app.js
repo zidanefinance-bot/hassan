@@ -21,6 +21,7 @@ import * as IN from "./inbox.js";
 import { norm } from "./matching.js";
 import { emailDocuments, mailReady } from "./mailer.js";
 import { documentPdf } from "./pdf.js";
+import { statementPdf } from "./statementPdf.js";
 import * as AS from "./assistant.js";
 import * as L from "./ledger.js";
 import * as RA from "./ration.js";
@@ -226,6 +227,16 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     need(req.user, [...CONTACT_READ[c.type], "money"]);
     if (!seesMoney(req.user, c.type)) throw httpError(403, "Statements are for Accounts");
     res.json({ ...B.statement(db, id(req), req.query.from || undefined, req.query.to || undefined), company: B.getSetting(db, "company") });
+  });
+  api.get("/contacts/:id/statement.pdf", async (req, res) => {
+    const c = db.prepare("SELECT type FROM contacts WHERE id = ?").get(id(req));
+    if (!c) throw httpError(404, "Not found");
+    need(req.user, [...CONTACT_READ[c.type], "money"]);
+    if (!seesMoney(req.user, c.type)) throw httpError(403, "Statements are for Accounts");
+    const f = await statementPdf(db, id(req), req.query.from, req.query.to);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `${req.query.download ? "attachment" : "inline"}; filename="${f.filename}"`);
+    res.send(f.buffer);
   });
   api.get("/contacts/:id/open-documents", (req, res) => {
     need(req.user, "money");

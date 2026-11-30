@@ -1538,3 +1538,24 @@ test("invoice ahead of deliveries: its DCs can still be fixed or deleted; a DC t
   assert.throws(() => B.saveDocument(db, 1, { kind: "dc", contact_id: cust, job_id: j2, status: "issued", lines: [{ item_id: mug, qty: 80 }] }, d3), /already invoiced/);
   assert.throws(() => J.checkDcRemoval(db, one(d3)), /already invoiced/);
 });
+
+test("statement: unpaid invoices one by one with days overdue and aging, and a PDF to share", async () => {
+  const db = openDb(":memory:");
+  ensureAdmin(db);
+  seedDemo(db);
+  const cust = db.prepare("SELECT id FROM contacts WHERE type = 'customer' ORDER BY id DESC LIMIT 1").get().id;
+  const item = db.prepare("SELECT id FROM items LIMIT 1").get().id;
+  const inv = (date, due, qty) => B.saveDocument(db, 1, { kind: "invoice", contact_id: cust, date, due_date: due, status: "open", lines: [{ item_id: item, qty, rate: 1000 }] });
+  const a = inv("2026-09-01", "2026-09-20", 3), b = inv("2026-11-01", "2026-12-15", 2);
+  B.recordPayment(db, 1, { direction: "in", contact_id: cust, amount: 1000, date: "2026-10-01", mode: "bank", allocations: [{ document_id: a, amount: 1000 }] });
+  const o = B.openItems(db, cust, "2026-11-30");
+  const ia = o.items.find((i) => i.id === a), ib = o.items.find((i) => i.id === b);
+  assert.deepEqual([ia.balance, ia.days_overdue], [2000, 71]);
+  assert.deepEqual([ib.days_overdue, ib.due_in], [0, 15]);
+  assert.equal(o.aging["61-90"], 2000);
+  assert.ok(o.aging.not_due >= 2000);
+  const { statementPdf } = await import("./statementPdf.js");
+  const f = await statementPdf(db, cust);
+  assert.equal(f.buffer.subarray(0, 4).toString(), "%PDF");
+  assert.match(f.filename, /^Statement-/);
+});

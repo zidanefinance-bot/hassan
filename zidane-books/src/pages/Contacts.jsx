@@ -1,3 +1,4 @@
+import ShareButton from "../components/ShareButton.jsx";
 import React, { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Comments from "../components/Comments.jsx";
@@ -77,11 +78,31 @@ function Statement({ contactId, isCust }) {
         <div className="actions">
           <input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} aria-label="From" /><span className="muted">to</span>
           <input type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} aria-label="To" />
-          <button className="btn" onClick={() => window.print()}>Print / PDF</button>
+          <a className="btn" href={`/api/contacts/${contactId}/statement.pdf?from=${range.from}&to=${range.to}&download=1`}>⬇ PDF</a>
+          <ShareButton url={`/api/contacts/${contactId}/statement.pdf?from=${range.from}&to=${range.to}`} title="Statement of account" text="Statement of account" />
         </div>
       </div>
       <Loading state={state}>{(st) => (
         <>
+          {st.open?.items.length > 0 && (
+            <div className="open-items">
+              <h4>{isCust ? "Unpaid invoices" : "Unpaid bills"} <span className="muted small">· total {money(st.open.total)}{st.open.overdue > 0 && <> · <b className="neg">overdue {money(st.open.overdue)}</b></>}</span></h4>
+              <div className="tablewrap"><table className="table compact">
+                <thead><tr><th>{isCust ? "Invoice" : "Bill"}</th><th>Date</th><th>{isCust ? "Customer PO" : "Ref"}</th><th>Due</th><th>Status</th><th className="r">Amount</th><th className="r">Paid</th><th className="r">Balance</th></tr></thead>
+                <tbody>{st.open.items.map((i) => (
+                  <tr key={i.id} className={i.days_overdue > 0 ? "row-late" : ""}>
+                    <td><Link to={`/${isCust ? "invoices" : "bills"}/${i.id}`}><b>{i.number}</b></Link>{i.job_number && <div className="muted small">{i.job_number}</div>}</td>
+                    <td className="nowrap">{fmtDate(i.date)}</td><td>{i.po || "—"}</td><td className="nowrap">{i.due_date ? fmtDate(i.due_date) : "on receipt"}</td>
+                    <td>{i.days_overdue > 0 ? <span className="badge red">{i.days_overdue} day{i.days_overdue === 1 ? "" : "s"} overdue</span> : i.due_in ? <span className="muted small">due in {i.due_in} day{i.due_in === 1 ? "" : "s"}</span> : <span className="badge amber">due today</span>}</td>
+                    <td className="r">{money(i.total)}</td><td className="r">{i.paid ? money(i.paid) : "—"}</td><td className="r"><b>{money(i.balance)}</b></td>
+                  </tr>
+                ))}</tbody>
+              </table></div>
+              <div className="aging-strip">{[["Not due", "not_due"], ["1-30 days", "1-30"], ["31-60", "31-60"], ["61-90", "61-90"], ["90+", "90+"]].map(([l, k]) => (
+                <div key={k} className={k !== "not_due" && st.open.aging[k] > 0 ? "late" : ""}><small>{l}</small><b>{money(st.open.aging[k])}</b></div>
+              ))}</div>
+            </div>
+          )}
           <div className="stmt-sum">
             <div className="stat"><small>Opening</small><b>{money(st.opening)}</b></div>
             <div className="stat"><small>{isCust ? "Invoiced" : "Billed"}</small><b>{money(st.charges)}</b></div>

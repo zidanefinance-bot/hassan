@@ -535,6 +535,25 @@ export function contactCredits(db, contactId) {
 }
 
 // Statement of account: running balance of what the customer owes us (or what we owe the supplier)
+// What a customer still owes, invoice by invoice (or what we owe a supplier, bill by bill): their PO, when it was
+// submitted, when it falls due, how many days late, and the balance. Oldest first. Plus how late, in buckets.
+export function openItems(db, contactId, on = today()) {
+  const c = db.prepare("SELECT type FROM contacts WHERE id = ?").get(contactId);
+  if (!c) return { items: [], aging: {} };
+  const kind = c.type === "customer" ? "invoice" : "bill";
+  const items = db.prepare(`SELECT d.id, d.number, d.date, d.due_date, d.submitted_date, d.total, d.reference, j.number AS job_number, j.customer_po_number, ${PAID_SQL} AS paid
+      FROM documents d LEFT JOIN jobs j ON j.id = d.job_id WHERE d.contact_id = ? AND d.kind = ? AND d.status = 'open' ORDER BY COALESCE(d.due_date, d.date), d.id`).all(contactId, kind)
+    .map((d) => {
+      const balance = round2(d.total - d.paid);
+      const late = d.due_date ? Math.floor((Date.parse(on) - Date.parse(d.due_date)) / 864e5) : 0;
+      return { id: d.id, number: d.number, date: d.date, due_date: d.due_date, submitted_date: d.submitted_date, po: kind === "invoice" ? d.customer_po_number || d.reference : d.reference,
+        job_number: d.job_number, total: round2(d.total), paid: round2(d.paid), balance, days_overdue: Math.max(0, late), due_in: late < 0 ? -late : 0 };
+    }).filter((d) => d.balance >= 1);
+  const aging = { not_due: 0, "1-30": 0, "31-60": 0, "61-90": 0, "90+": 0 };
+  for (const i of items) { const k = i.days_overdue <= 0 ? "not_due" : i.days_overdue <= 30 ? "1-30" : i.days_overdue <= 60 ? "31-60" : i.days_overdue <= 90 ? "61-90" : "90+"; aging[k] = round2(aging[k] + i.balance); }
+  return { items, aging, total: round2(items.reduce((s, i) => s + i.balance, 0)), overdue: round2(items.filter((i) => i.days_overdue > 0).reduce((s, i) => s + i.balance, 0)) };
+}
+
 export function statement(db, contactId, from = "0000-01-01", to = "9999-12-31") {
   const c = db.prepare("SELECT * FROM contacts WHERE id = ?").get(contactId);
   if (!c) throw httpError(404, "Not found");
@@ -557,7 +576,7 @@ export function statement(db, contactId, from = "0000-01-01", to = "9999-12-31")
   return { contact: { id: c.id, name: c.name, type: c.type, phone: c.phone, address: c.address }, from, to, opening, rows,
     charges: round2(rows.reduce((a, r) => a + r.charge, 0)), payments: round2(rows.reduce((a, r) => a + r.payment, 0)),
     // returns / credit notes are not money paid: shown on their own
-    credits: round2(rows.filter((r) => r.type === creditKind).reduce((a, r) => a + r.payment, 0)), closing: bal };
+    credits: round2(rows.filter((r) => r.type === creditKind).reduce((a, r) => a + r.payment, 0)), closing: bal, open: openItems(db, contactId) };
 }
 
 // copy a document as a new draft (same contact, lines, notes and extras), dated today
