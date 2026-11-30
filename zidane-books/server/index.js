@@ -7,6 +7,7 @@ import { ensureAdmin } from "./seed.js";
 import { linkDcToInvoices } from "./books.js";
 import { startMailPoller } from "./inbox.js";
 import { startMorningBrief } from "./digest.js";
+import { startOverdueReport } from "./overdueReport.js";
 import { startPdcReminders } from "./pdc.js";
 import { startLoanReminders } from "./loans.js";
 import { startTelegram } from "./telegram.js";
@@ -20,6 +21,7 @@ const uploadDir = process.env.UPLOAD_DIR || join(dirname(process.env.DB_FILE || 
 const app = createApp(db, { uploadDir });
 if (startMailPoller(db, uploadDir)) console.log("Orders inbox: checking email every few minutes");
 startMorningBrief(db); // the director's email every morning (Settings → Morning brief)
+startOverdueReport(db); // overdue invoices, customer by customer, every day at 10:00 (Settings → Overdue report)
 startPdcReminders(db); // post-dated cheques: every other day from 7 days before their date
 startLoanReminders(db); // loan installments: 7, 3, 1 days before and on the day
 if (startTelegram(db, uploadDir)) console.log("Telegram bot: on");

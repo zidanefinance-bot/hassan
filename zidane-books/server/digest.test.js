@@ -93,3 +93,27 @@ test("numbers can be changed by hand: unique, and other paperwork follows", asyn
   assert.equal(get(inv).reference, "JOB-ZOHO-1");
   assert.ok(db.prepare("SELECT 1 FROM activity WHERE action = 'changed number' AND summary LIKE ?").get(`%→ INV-000951`));
 });
+
+test("overdue report: customer by customer, invoice by invoice, biggest first, and what falls due soon", async () => {
+  const { openDb } = await import("./db.js");
+  const B = await import("./books.js");
+  const S = await import("./seed.js");
+  const OD = await import("./overdueReport.js");
+  const db = openDb(":memory:"); S.ensureAdmin(db); S.seedDemo(db);
+  const [c1, c2] = db.prepare("SELECT id FROM contacts WHERE type = 'customer' LIMIT 2").all().map((r) => r.id);
+  const item = db.prepare("SELECT id FROM items LIMIT 1").get().id;
+  const inv = (c, due, rate) => B.saveDocument(db, 1, { kind: "invoice", contact_id: c, date: "2026-09-01", due_date: due, status: "open", lines: [{ item_id: item, qty: 1, rate }] });
+  inv(c1, "2026-10-01", 5000); inv(c1, "2026-11-20", 3000); inv(c2, "2026-11-25", 90000); inv(c2, "2026-12-05", 700);
+  const r = OD.buildOverdue(db, { on: "2026-12-01", soonDays: 3 });
+  const a = r.customers.find((c) => c.id === c2);
+  assert.equal(r.customers[0].id, c2, "biggest overdue first");
+  assert.equal(a.invoices.length, 1);
+  assert.ok(r.customers.find((c) => c.id === c1).invoices.length >= 2);
+  assert.ok(!r.soon.some((i) => i.customer_id === c2 && i.due_in === 4), "4 days out is not within 3");
+  const sent = [];
+  OD.useOverdueTransport(async (m) => sent.push(m));
+  process.env.SMTP_HOST ||= "";
+  await OD.sendOverdue(db, { to: "me@example.com" });
+  assert.match(sent[0].subject, /Overdue invoices/);
+  assert.match(sent[0].html, /days late|din/);
+});

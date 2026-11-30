@@ -22,6 +22,7 @@ import { norm } from "./matching.js";
 import { emailDocuments, mailReady } from "./mailer.js";
 import { documentPdf } from "./pdf.js";
 import { statementPdf } from "./statementPdf.js";
+import * as OD from "./overdueReport.js";
 import * as AS from "./assistant.js";
 import * as L from "./ledger.js";
 import * as RA from "./ration.js";
@@ -121,6 +122,8 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     need(req.user, "admin"); res.json(GD.allActivity(db, req.query));
   });
   // the morning brief: see it now, or send it now (to yourself, or to the addresses in Settings)
+  api.get("/overdue-report/preview", requirePerm("admin"), (req, res) => { res.type("html").send(OD.overdueHtml(OD.buildOverdue(db, { soonDays: Number(B.getSetting(db, "overdueReport")?.soonDays ?? 3) }), { company: B.getSetting(db, "company")?.name })); });
+  api.post("/overdue-report/send", requirePerm("admin"), async (req, res) => { res.json(await OD.sendOverdue(db, { to: req.body?.to })); });
   api.get("/morning-brief/preview", requirePerm("admin"), (req, res) => { res.type("html").send(MB.briefHtml(MB.buildBrief(db), { company: B.getSetting(db, "company")?.name })); });
   api.post("/morning-brief/send", requirePerm("admin"), async (req, res) => {
     try { res.json(await MB.sendBrief(db, { to: req.body?.to || undefined })); } catch (e) { throw httpError(e.status || 502, e.message); }
@@ -180,7 +183,7 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     res.json(out);
   });
   api.put("/settings", requirePerm("admin"), (req, res) => {
-    const allowed = ["morningBrief", "company", "taxes", "prefixes", "nextNumbers", "paymentTermsDays", "expenseCategories", "jobExpenseCategories", "itemCategories", "invoiceFooter", "autoJobFromPo", "financeAssumptions", "salesTargetMonthly", "expenseBudgets", "lowMarginPct", "dcSignDays"];
+    const allowed = ["overdueReport", "morningBrief", "company", "taxes", "prefixes", "nextNumbers", "paymentTermsDays", "expenseCategories", "jobExpenseCategories", "itemCategories", "invoiceFooter", "autoJobFromPo", "financeAssumptions", "salesTargetMonthly", "expenseBudgets", "lowMarginPct", "dcSignDays"];
     if ("itemCategories" in (req.body || {})) {
       const cats = [...new Set((req.body.itemCategories || []).map((c) => String(c).trim()).filter(Boolean))];
       if (!cats.length) throw httpError(400, "Keep at least one item category");

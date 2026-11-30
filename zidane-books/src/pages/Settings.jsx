@@ -140,6 +140,35 @@ function MorningBrief({ s, setS }) {
   );
 }
 
+// every day at 10:00: each customer's overdue invoices, invoice by invoice
+function OverdueReport({ s, setS }) {
+  const toast = useToast();
+  const o = { enabled: true, to: "", time: "10:00", soonDays: 3, ...(s.overdueReport || {}) };
+  const set = (k, v) => setS({ ...s, overdueReport: { ...o, [k]: v } });
+  const [busy, setBusy] = useState(false);
+  const test = async () => {
+    setBusy(true);
+    try { const r = await api("/overdue-report/send", { method: "POST", body: {} }); toast(`Sent to ${r.to} · ${r.count} overdue invoices`); } catch (e) { toast(e.message, "err"); }
+    setBusy(false);
+  };
+  return (
+    <section className="card form">
+      <h3>Overdue report (email)</h3>
+      <p className="muted small">Every day: how much each customer is overdue (e.g. Rajby Rs … in 5 invoices), then invoice by invoice with PO, due date and days late, and what falls due in the next days.</p>
+      <label className="check"><input type="checkbox" checked={o.enabled !== false} onChange={(e) => set("enabled", e.target.checked)} /> Send it every day</label>
+      <div className="row-3">
+        <Field label="Send to" hint="Empty = same as the morning brief"><input value={o.to} onChange={(e) => set("to", e.target.value)} placeholder="you@gmail.com" /></Field>
+        <Field label="Time (Karachi)"><input type="time" value={o.time} onChange={(e) => set("time", e.target.value)} /></Field>
+        <Field label="Also payments expected in the next (days)"><input type="number" min="0" max="60" value={o.soonDays} onChange={(e) => set("soonDays", Number(e.target.value))} /></Field>
+      </div>
+      <div className="form-actions" style={{ justifyContent: "flex-start" }}>
+        <a className="btn ghost" href="/api/overdue-report/preview" target="_blank" rel="noreferrer">Preview today's</a>
+        <button type="button" className="btn" disabled={busy} onClick={test}>{busy ? "Sending…" : "Send it now"}</button>
+      </div>
+    </section>
+  );
+}
+
 export default function Settings() {
   const state = useLoad("/settings");
   const [s, setS] = useState(null);
@@ -213,6 +242,7 @@ export default function Settings() {
             </div>
           </section>
           <MorningBrief s={s} setS={setS} />
+          <OverdueReport s={s} setS={setS} />
           <Users />
           <Password />
           <section className="card">
