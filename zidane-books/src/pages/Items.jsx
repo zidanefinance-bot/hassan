@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, Badge, Field, fmtDate, KIND, Loading, Modal, money, num, PageHead, Search, useAuth, useForm, useLoad, useToast } from "../lib.jsx";
 import Comments from "../components/Comments.jsx";
+import { MergeButton, PackCard } from "../components/PackSetup.jsx";
 import { downloadItemsPng } from "../components/itemListPng.js";
 
 // the category list, plus an item's own category if it was later taken off the list
@@ -225,16 +226,19 @@ export function ItemView() {
             {can("items.write") && <>
               <button className="btn" onClick={() => setAdj({ qty: "", reason: "" })}>Adjust stock</button>
               <button className="btn" onClick={() => setEditing(true)}>Edit</button>
+              <MergeButton item={i} />
               <button className="btn ghost danger" onClick={async () => { if (confirm("Hide this item from lists? History is kept.")) { await api(`/items/${id}`, { method: "DELETE" }); nav("/items"); } }}>Delete</button>
             </>}
           </PageHead>
           {i.notes && <p className="muted">{i.notes}</p>}
-          <div className="stats">
+          <PackCard item={i} onSaved={() => state.reload()} />
+          {!i.pack && <div className="stats">
             <div className="stat"><small>In stock</small><b className={i.track_stock && i.reorder_level > 0 && i.stock_qty <= i.reorder_level ? "neg" : ""}>{num(i.stock_qty)} {i.unit}</b><span className="muted">reorder at {num(i.reorder_level)}</span></div>
             {i.purchase_rate !== undefined && <div className="stat"><small>Purchase rate</small><b>{money(i.purchase_rate)}</b>{r.purchase?.avg_90 && <span className="muted">90-day avg {money(r.purchase.avg_90)}</span>}</div>}
             {i.sale_rate !== undefined && <div className="stat"><small>Selling rate</small><b>{money(i.sale_rate)}</b><span className="muted">{i.tax_rate}% tax{r.sales?.last ? ` · last sold ${money(r.sales.last.rate)}` : ""}</span></div>}
             {i.purchase_rate !== undefined && <div className="stat"><small>Stock value (at cost)</small><b>{money(i.stock_qty * i.purchase_rate)}</b></div>}
-          </div>
+          </div>}
+          {i.pack && i.sale_rate !== undefined && <div className="stats"><div className="stat"><small>Selling rate (per pack)</small><b>{money(i.sale_rate)}</b>{i.pack.cost && i.sale_rate > 0 && <span className="muted">margin {Math.round(((i.sale_rate - i.pack.cost.total) / i.sale_rate) * 1000) / 10}%</span>}</div></div>}
           <div className="tabs">{TABS.map(([k, l]) => <button key={k} className={tab === k ? "active" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
 
           {tab === "transactions" && (i.transactions.length === 0 ? <div className="empty">This item isn't on any document yet.</div> : (

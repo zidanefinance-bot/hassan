@@ -1,5 +1,6 @@
 // Business rules: document totals, numbering, stock effects, balances and statuses.
 import { tx } from "./db.js";
+import { packOf, packUnitCost, stockLines } from "./packs.js";
 import { moneyAccount } from "./ledger.js";
 
 export const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -76,12 +77,16 @@ function applyStock(db, doc, lines) {
   if (!movesStock(db, doc)) return;
   for (const l of lines) {
     if (!l.item_id) continue;
-    const item = db.prepare("SELECT track_stock FROM items WHERE id = ?").get(l.item_id);
-    if (!item?.track_stock) continue;
-    const qty = STOCK_SIGN[doc.kind] * l.qty;
-    db.prepare("INSERT INTO stock_moves (item_id, qty, reason, document_id, date) VALUES (?, ?, ?, ?, ?)").run(l.item_id, qty, `${doc.kind} ${doc.number}`, doc.id, doc.date);
-    db.prepare("UPDATE items SET stock_qty = stock_qty + ? WHERE id = ?").run(qty, l.item_id);
-    if (doc.kind === "bill") db.prepare("UPDATE items SET purchase_rate = ? WHERE id = ?").run(l.rate * (1 - l.discount_pct / 100), l.item_id); // last purchase cost
+    const pack = packOf(db, l.item_id);
+    // a pack moves its bulk item and its packing material, not itself
+    for (const s of stockLines(db, l)) {
+      const item = db.prepare("SELECT track_stock FROM items WHERE id = ?").get(s.item_id);
+      if (!item?.track_stock) continue;
+      const qty = round2(STOCK_SIGN[doc.kind] * s.qty * 1000) / 1000;
+      db.prepare("INSERT INTO stock_moves (item_id, qty, reason, document_id, date) VALUES (?, ?, ?, ?, ?)").run(s.item_id, qty, `${doc.kind} ${doc.number}${pack ? " (packs)" : ""}`, doc.id, doc.date);
+      db.prepare("UPDATE items SET stock_qty = stock_qty + ? WHERE id = ?").run(qty, s.item_id);
+    }
+    if (doc.kind === "bill" && !pack) db.prepare("UPDATE items SET purchase_rate = ? WHERE id = ?").run(l.rate * (1 - l.discount_pct / 100), l.item_id); // last purchase cost
   }
 }
 
@@ -330,7 +335,7 @@ export function saveDocument(db, userId, input, id = null) {
     }
     for (const l of calc.lines) {
       // cost of what's sold (and of what a credit note brings back), for profit
-      const cost = (kind === "invoice" || kind === "credit_note") && l.item_id ? db.prepare("SELECT purchase_rate FROM items WHERE id = ?").get(l.item_id)?.purchase_rate ?? 0 : 0;
+      const cost = (kind === "invoice" || kind === "credit_note") && l.item_id ? packUnitCost(db, l.item_id)?.total ?? db.prepare("SELECT purchase_rate FROM items WHERE id = ?").get(l.item_id)?.purchase_rate ?? 0 : 0;
       // purchases: a line may be for its own Job (else the bill's Job, else stock)
       const lineJob = ["bill", "po", "vendor_credit"].includes(kind) && Number(l.job_id) && Number(l.job_id) !== Number(input.job_id) ? Number(l.job_id) : null;
       db.prepare("INSERT INTO document_lines (document_id, item_id, description, qty, rate, discount_pct, tax_rate, cost_rate, amount, job_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")

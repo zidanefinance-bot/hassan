@@ -36,7 +36,7 @@ export default function Procurement() {
               <table className="table compact"><tbody>
                 {g.jobs.map((j) => (
                   <tr key={j.job_item_id}>
-                    <td><Link to={`/jobs/${j.job_id}`}>{j.job_number}</Link> <span className="muted">{j.customer_name}</span>{j.fulfilment_type === "direct" && <span className="badge blue sm">direct</span>}</td>
+                    <td><Link to={`/jobs/${j.job_id}`}>{j.job_number}</Link> <span className="muted">{j.customer_name}</span>{j.fulfilment_type === "direct" && <span className="badge blue sm">direct</span>}{j.pack && <div className="muted small">as {j.pack}</div>}</td>
                     <td>{j.pos.length ? j.pos.map((p) => <Link key={p.id} to={`/purchase-orders/${p.id}`} className="badge blue sm" title={`${p.supplier} · ${num(p.qty)} ${g.unit}`}>{p.number}{p.status === "draft" ? " (draft)" : ""}</Link>)
                       : <span className="badge amber sm">no PO yet</span>}{j.po_qty > 0 && j.not_ordered > 0 && <div className="muted small">{num(j.not_ordered)} not on a PO</div>}</td>
                     <td className="r">{num(j.qty)}{j.bought > 0 && <div className="muted small">{num(j.bought)} of {num(j.ordered)} bought</div>}</td>

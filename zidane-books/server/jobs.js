@@ -4,6 +4,7 @@
 import { tx } from "./db.js";
 import { dcShortfall, displayStatus, getSetting, httpError, log, nextNumber, PAID_SQL, round2, saveDocument, today } from "./books.js";
 import { DOC_READ } from "./collab.js";
+import { packOf, packUnitCost } from "./packs.js";
 import * as RA from "./ration.js";
 import { jobWht, setLineWht, syncInvoiceWht } from "./wht.js";
 
@@ -264,7 +265,15 @@ function lineTotals(db, jobId, kind, statuses) {
   const ph = statuses.map(() => "?").join(",");
   const rows = db.prepare(`SELECT l.item_id, l.description, SUM(l.qty) AS qty, SUM(l.amount) AS amount FROM document_lines l JOIN documents d ON d.id = l.document_id
     WHERE ${LINE_JOB} = ? AND d.kind = ? AND d.status IN (${ph}) GROUP BY l.item_id, l.description`).all(jobId, kind, ...statuses);
-  return (ji) => rows.find((r) => (ji.item_id ? r.item_id === ji.item_id : r.description === ji.description)) || { qty: 0, amount: 0 };
+  const direct = (ji) => rows.find((r) => (ji.item_id ? r.item_id === ji.item_id : r.description === ji.description)) || { qty: 0, amount: 0 };
+  if (kind !== "bill" && kind !== "po") return direct;
+  // bought in bulk (Sugar, kg) for a pack line (Sugar 2kg pack): the kg count as packs
+  return (ji) => {
+    const d = direct(ji), p = packOf(db, ji.item_id);
+    if (!p) return d;
+    const b = rows.find((r) => r.item_id === p.base_id) || { qty: 0, amount: 0 };
+    return { qty: round2(d.qty + b.qty / p.size), amount: round2(d.amount + b.amount) };
+  };
 }
 
 // lineTotals() pools qty by item across a whole Job, so two job_items of the same item (e.g. a PO that lists
@@ -288,7 +297,11 @@ function purchaseCost(db, jobId, items) {
   const credits = db.prepare(`SELECT l.item_id, l.description, l.qty, ${LINE_COST} AS cost, d.return_stock FROM document_lines l JOIN documents d ON d.id = l.document_id
     WHERE ${LINE_JOB} = ? AND d.kind = 'vendor_credit' AND d.status = 'open'`).all(jobId);
   const need = new Map();
-  for (const i of items) need.set(key(i), (need.get(key(i)) || 0) + i.qty);
+  for (const i of items) {
+    const p = packOf(db, i.item_id);
+    const k = p ? `i${p.base_id}` : key(i), q = p ? i.qty * p.size : i.qty;
+    need.set(k, (need.get(k) || 0) + q);
+  }
   const g = new Map();
   const at = (k) => g.get(k) || g.set(k, { qty: 0, cost: 0, back: 0, less: 0 }).get(k);
   for (const l of bills) { const x = at(key(l)); x.qty += l.qty; x.cost += l.cost || 0; }
@@ -305,12 +318,14 @@ function purchaseCost(db, jobId, items) {
     stock += (kept - used) * unit;
     if (!need.has(k)) other += used * unit - x.less;
   }
-  return { purchases: round2(Math.max(0, total)), to_stock: round2(stock), not_items: round2(Math.max(0, other)), billed_qty: (i) => usedQty.get(key(i)) || 0 };
+  return { purchases: round2(Math.max(0, total)), to_stock: round2(stock), not_items: round2(Math.max(0, other)), billed_qty: (i) => { const p = packOf(db, i.item_id); return p ? (usedQty.get(`i${p.base_id}`) || 0) / p.size : usedQty.get(key(i)) || 0; } };
 }
 
 // What one unit of an item in our stock cost us: the last purchase price on the item, else its last supplier bill.
 export function stockUnitCost(db, itemId) {
   if (!itemId) return 0;
+  const pc = packUnitCost(db, itemId);
+  if (pc) return pc.goods; // a pack from stock: its bulk goods (material and labour are counted as packing)
   const rate = db.prepare("SELECT purchase_rate FROM items WHERE id = ?").get(itemId)?.purchase_rate || 0;
   if (rate > 0) return round2(rate);
   const last = db.prepare(`SELECT ${LINE_COST} AS cost, l.qty FROM document_lines l JOIN documents d ON d.id = l.document_id
@@ -371,9 +386,12 @@ export function jobEconomics(db, jobId) {
   const claimBill = claimPooled(lineTotals(db, jobId, "bill", ["open"]));
   const unbilled = items.filter((i) => i.procurement_status === "bought" && claimBill(i, i.qty) + 0.001 < i.qty).map((i) => i.item_name || i.description);
   const direct = round2(db.prepare("SELECT COALESCE(SUM(amount), 0) AS v FROM expenses WHERE job_id = ?").get(jobId).v);
+  // packs: the shopper / pouch and the packing labour, per pack
+  const packing = items.map((i) => { const pc = packUnitCost(db, i.item_id); return pc ? { name: i.item_name || i.description, qty: i.qty, material: round2(i.qty * pc.material), labour: round2(i.qty * pc.labour) } : null; }).filter(Boolean);
+  const packingCost = round2(packing.reduce((a, p) => a + p.material + p.labour, 0));
   const revenue = invoiced || expected;
-  const cost = round2(purchases + fromStock + direct);
-  return { expected_revenue: expected, invoiced_revenue: invoiced, revenue_basis: invoiced ? "invoiced" : "expected", purchases, bought_for_stock: toStock, billed_extras: billedExtras, stock_cost: fromStock, stock_lines: stock, stock_no_cost: noCost, direct_costs: direct, total_cost: cost,
+  const cost = round2(purchases + fromStock + direct + packingCost);
+  return { expected_revenue: expected, invoiced_revenue: invoiced, revenue_basis: invoiced ? "invoiced" : "expected", purchases, bought_for_stock: toStock, billed_extras: billedExtras, stock_cost: fromStock, stock_lines: stock, stock_no_cost: noCost, direct_costs: direct, packing_cost: packingCost, packing, total_cost: cost,
     gross_profit: round2(revenue - cost), margin_pct: revenue ? round2(((revenue - cost) / revenue) * 100) : 0,
     // profit isn't final while anything is still to buy, or nothing bought has a supplier bill yet
     cost_pending: purchases + fromStock === 0 || noCost.length > 0 || unbilled.length > 0 || items.some((i) => ["to_buy", "partial"].includes(i.procurement_status)),
@@ -497,6 +515,14 @@ export function procurementList(db, { withSale = false } = {}) {
     r.ordered = r.qty;
     r.qty = round2(r.qty - r.bought);
     if (r.qty <= 0.001) continue;
+    // a pack line is bought as its bulk item: "100 × Sugar 2kg pack" is 200 kg of Sugar to buy
+    const pk = packOf(db, r.item_id);
+    if (pk) {
+      const b = db.prepare("SELECT name, unit, category, stock_qty, purchase_rate FROM items WHERE id = ?").get(pk.base_id);
+      r.pack = `${round2(r.qty)} × ${r.item_name}`;
+      for (const k of ["qty", "ordered", "bought"]) r[k] = round2(r[k] * pk.size);
+      Object.assign(r, { item_id: pk.base_id, item_name: b.name, unit: b.unit, category: b.category, stock_qty: b.stock_qty, purchase_rate: b.purchase_rate });
+    }
     const key = r.item_id ? `i${r.item_id}` : `d${(r.description || "").toLowerCase()}`;
     const g = groups.get(key) || { key, item_id: r.item_id, name: r.item_name || r.description, unit: r.unit || "", category: r.category || "", stock_qty: r.stock_qty, purchase_rate: r.purchase_rate, total_qty: 0, po_qty: 0, not_ordered_qty: 0,
       // on an open PO for no Job in particular (bought for stock, or not split to Jobs)
@@ -511,7 +537,7 @@ export function procurementList(db, { withSale = false } = {}) {
     g.not_ordered_qty = round2(g.not_ordered_qty + r.not_ordered);
     if (r.required_date && (!g.earliest || r.required_date < g.earliest)) g.earliest = r.required_date;
     g.urgent ||= r.priority === "urgent" || (r.required_date && r.required_date <= today());
-    g.jobs.push({ job_item_id: r.id, job_id: r.job_id, job_number: r.job_number, customer_name: r.customer_name, qty: r.qty, ordered: r.ordered, bought: r.bought, required_date: r.required_date, priority: r.priority, status: r.procurement_status, fulfilment_type: r.fulfilment_type, pos: r.pos, po_qty: r.po_qty, not_ordered: r.not_ordered, ...(withSale ? { sale_rate: r.sale_rate } : {}) });
+    g.jobs.push({ job_item_id: r.id, job_id: r.job_id, job_number: r.job_number, customer_name: r.customer_name, qty: r.qty, pack: r.pack || null, ordered: r.ordered, bought: r.bought, required_date: r.required_date, priority: r.priority, status: r.procurement_status, fulfilment_type: r.fulfilment_type, pos: r.pos, po_qty: r.po_qty, not_ordered: r.not_ordered, ...(withSale ? { sale_rate: r.sale_rate } : {}) });
     groups.set(key, g);
   }
   return [...groups.values()].sort((a, b) => (a.earliest || "9999").localeCompare(b.earliest || "9999"));

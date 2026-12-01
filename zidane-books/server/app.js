@@ -23,6 +23,7 @@ import { emailDocuments, mailReady } from "./mailer.js";
 import { documentPdf } from "./pdf.js";
 import { statementPdf } from "./statementPdf.js";
 import * as OD from "./overdueReport.js";
+import * as PK from "./packs.js";
 import * as AS from "./assistant.js";
 import * as L from "./ledger.js";
 import * as RA from "./ration.js";
@@ -294,6 +295,10 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     if (!i) throw httpError(404, "Not found");
     res.json({
       ...shapeItem(req, i),
+      pack: i.pack_of ? { base: db.prepare("SELECT id, name, unit FROM items WHERE id = ?").get(i.pack_of), size: i.pack_size,
+        material: i.pack_material_id ? db.prepare("SELECT id, name, unit FROM items WHERE id = ?").get(i.pack_material_id) : null, material_qty: i.pack_material_qty, labour: i.pack_labour,
+        ...(can(req.user, "cost.view") ? { cost: PK.packUnitCost(db, i.id) } : {}) } : null,
+      packs: db.prepare("SELECT id, name, pack_size FROM items WHERE pack_of = ? AND active = 1 ORDER BY pack_size").all(i.id),
       moves: I.shapeMoves(db.prepare("SELECT m.*, d.kind AS document_kind FROM stock_moves m LEFT JOIN documents d ON d.id = m.document_id WHERE item_id = ? ORDER BY m.id DESC LIMIT 200").all(i.id), cans(req)),
       transactions: I.itemTransactions(db, i.id, cans(req)),
       jobs: I.itemJobs(db, i.id, cans(req)),
@@ -333,6 +338,9 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
   });
   api.post("/items/import", requirePerm("items.write"), (req, res) => res.json(I.importItems(db, req.user.id, req.body.rows, cans(req))));
   api.post("/items/:id/adjust", requirePerm("items.write"), (req, res) => { B.adjustStock(db, req.user.id, id(req), req.body.qty, req.body.reason); res.json({ ok: true }); });
+  // packs and merging (see packs.js)
+  api.put("/items/:id/pack", requirePerm("items.write"), (req, res) => { PK.setPack(db, req.user.id, id(req), req.body || {}); res.json({ ok: true }); });
+  api.post("/items/:id/merge", requirePerm("admin"), (req, res) => res.json(PK.mergeItems(db, req.user.id, id(req), Number(req.body?.into_id), req.body?.factor)));
   api.delete("/items/:id", requirePerm("items.write"), (req, res) => {
     db.prepare("UPDATE items SET active = 0 WHERE id = ?").run(id(req)); // keep history, hide from lists
     res.json({ ok: true });

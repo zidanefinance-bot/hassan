@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { openDb } from "./db.js";
+import * as B from "./books.js";
+import * as J from "./jobs.js";
+import * as PK from "./packs.js";
+import { ensureAdmin, seedDemo } from "./seed.js";
+
+const setup = () => {
+  const db = openDb(":memory:"); ensureAdmin(db); seedDemo(db);
+  const add = (name, unit, rate, stock = 0) => Number(db.prepare("INSERT INTO items (name, unit, purchase_rate, stock_qty, track_stock) VALUES (?, ?, ?, ?, 1)").run(name, unit, rate, stock).lastInsertRowid);
+  return { db, add, cust: db.prepare("SELECT id FROM contacts WHERE type = 'customer' LIMIT 1").get().id, sup: db.prepare("SELECT id FROM contacts WHERE type = 'supplier' LIMIT 1").get().id };
+};
+
+test("a pack (Sugar 2kg pack = 2 kg Sugar + 4 g shopper + Rs 1 labour): buy in kg, deliver packs, stock and cost follow", () => {
+  const { db, add, cust, sup } = setup();
+  const sugar = add("Sugar", "kg", 130, 0), shopper = add("Shopper 2kg", "kg", 500, 10), pack = add("Sugar 2kg pack", "pack", 0, 0);
+  PK.setPack(db, 1, pack, { pack_of: sugar, pack_size: 2, pack_material_id: shopper, pack_material_qty: 0.004, pack_labour: 1 });
+  assert.deepEqual(PK.packUnitCost(db, pack), { goods: 260, material: 2, labour: 1, total: 263 });
+  const job = J.createJob(db, 1, { customer_id: cust, items: [{ item_id: pack, qty: 100, sale_rate: 300 }] });
+  const jobId = job.id ?? job;
+  // what to buy: 200 kg of Sugar
+  const g = J.procurementList(db).find((x) => x.item_id === sugar);
+  assert.equal(g.total_qty, 200);
+  assert.match(g.jobs[0].pack, /100 × Sugar 2kg pack/);
+  // bought in kg on the Job
+  B.saveDocument(db, 1, { kind: "bill", contact_id: sup, job_id: jobId, status: "open", lines: [{ item_id: sugar, qty: 200, rate: 130 }] });
+  assert.equal(db.prepare("SELECT stock_qty FROM items WHERE id = ?").get(sugar).stock_qty, 200);
+  assert.ok(!J.procurementList(db).some((x) => x.item_id === sugar), "nothing left to buy");
+  // 100 packs go out: 200 kg Sugar and 0.4 kg of shoppers leave the stock
+  B.saveDocument(db, 1, { kind: "dc", contact_id: cust, job_id: jobId, status: "issued", lines: [{ item_id: pack, qty: 100 }] });
+  assert.equal(db.prepare("SELECT stock_qty FROM items WHERE id = ?").get(sugar).stock_qty, 0);
+  assert.equal(Math.round(db.prepare("SELECT stock_qty FROM items WHERE id = ?").get(shopper).stock_qty * 1000) / 1000, 9.6);
+  assert.equal(db.prepare("SELECT stock_qty FROM items WHERE id = ?").get(pack).stock_qty, 0, "the pack holds no stock");
+  const e = J.jobEconomics(db, jobId);
+  assert.equal(e.purchases, 26000);
+  assert.equal(e.packing_cost, 300, "100 × (Rs 2 shopper + Rs 1 labour)");
+  assert.equal(e.gross_profit, 30000 - 26000 - 300);
+});
+
+test("making an existing item a pack moves its stock into the bulk item; merging duplicates moves all history", () => {
+  const { db, add, cust, sup } = setup();
+  const sugar = add("Sugar", "kg", 130, 100), old = add("SUGAR 2 KGS PACK.", "pack", 259, 10);
+  PK.setPack(db, 1, old, { pack_of: sugar, pack_size: 2 });
+  assert.equal(db.prepare("SELECT stock_qty FROM items WHERE id = ?").get(sugar).stock_qty, 120);
+  const a = add("Daal Chana", "kg", 280, 20), b = add("Dal Chana", "kg", 265, -13.6);
+  B.saveDocument(db, 1, { kind: "bill", contact_id: sup, status: "open", lines: [{ item_id: b, qty: 5, rate: 265 }] });
+  const inv = B.saveDocument(db, 1, { kind: "invoice", contact_id: cust, status: "open", lines: [{ item_id: b, qty: 2, rate: 300 }] });
+  const n = PK.mergeItems(db, 1, b, a);
+  assert.equal(n.lines, 2);
+  assert.equal(db.prepare("SELECT item_id FROM document_lines WHERE document_id = ?").get(inv).item_id, a);
+  assert.equal(Math.round(db.prepare("SELECT stock_qty FROM items WHERE id = ?").get(a).stock_qty * 100) / 100, 20 - 13.6 + 5 - 2);
+  assert.equal(db.prepare("SELECT active FROM items WHERE id = ?").get(b).active, 0);
+  // different units: 1 sack = 50 kg
+  const sack = add("Sugar sack 50kg", "sack", 6500, 2);
+  B.saveDocument(db, 1, { kind: "bill", contact_id: sup, status: "open", lines: [{ item_id: sack, qty: 1, rate: 6500 }] });
+  PK.mergeItems(db, 1, sack, sugar, 50);
+  const l = db.prepare("SELECT qty, rate FROM document_lines WHERE item_id = ? AND rate = 130").get(sugar);
+  assert.deepEqual([l.qty, l.rate], [50, 130]);
+});

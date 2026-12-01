@@ -4,6 +4,7 @@ import { setupGuard } from "./guard.js";
 import { setupWht } from "./wht.js";
 import { setupPdc } from "./pdc.js";
 import { setupLoans } from "./loans.js";
+import { setupPacks } from "./packs.js";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { setupAccounts } from "./ledger.js";
@@ -37,6 +38,7 @@ export function openDb(file = process.env.DB_FILE || "data/zidane-books.db") {
   setupWht(db); // withholding the customer deducts, per Job line
   setupPdc(db); // post-dated cheques given to suppliers
   setupLoans(db); // bank loans and their installments
+  setupPacks(db); // pack items (Sugar 2kg pack = 2 kg Sugar + a shopper) and item merging
   // the email's HTML too: an RFQ typed as a table in the email is read from it when the plain text isn't enough
   // which DCs an invoice bills (so it prints "DC: DC-00012, DC-00013" and each DC is billed once)
   if (!db.prepare("SELECT 1 FROM pragma_table_info('documents') WHERE name = 'dc_numbers'").get()) db.exec("ALTER TABLE documents ADD COLUMN dc_numbers TEXT");

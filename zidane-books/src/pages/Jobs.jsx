@@ -354,6 +354,7 @@ export function JobView() {
                         <dd className="muted small">{money(l.amount)}</dd>
                       </Fragment>
                     ))}</>}
+                  {j.economics.packing_cost > 0 && <><dt className="indent">Packing (shoppers & labour)</dt><dd className="muted">− {money(j.economics.packing_cost)}</dd></>}
                   <dt className="indent">Freight & direct costs</dt><dd className="muted">− {money(j.economics.direct_costs)}</dd>
                   <dt className="grand">Gross profit</dt><dd className={`grand ${j.economics.gross_profit < 0 ? "neg" : "pos"}`}>{money(j.economics.gross_profit)} <small className="muted">({j.economics.margin_pct}%)</small></dd>
                 </dl>
