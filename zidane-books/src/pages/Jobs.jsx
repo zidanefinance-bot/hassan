@@ -97,6 +97,9 @@ export function JobForm() {
   const toast = useToast();
   const [params] = useSearchParams();
   const { id: editId } = useParams(); // /jobs/:id/edit corrects an existing Job
+  const { can: canDo } = useAuth();
+  // freight / delivery already paid when the Job is made: booked on the Job straight away (optional)
+  const [fr, setFr] = useState({ amount: "", paid_through: "cash", account_id: "", notes: "" });
   const customers = useLoad("/contacts?type=customer");
   const items = useLoad("/items");
   const settings = useLoad("/settings");
@@ -160,6 +163,8 @@ export function JobForm() {
         return nav(`/jobs/${editId}`);
       }
       const r = await api("/jobs", { method: "POST", body });
+      if (Number(fr.amount) > 0) await api("/expenses", { method: "POST", body: { category: "Freight", amount: Number(fr.amount), date: today(), paid_through: fr.paid_through, account_id: fr.account_id || undefined, notes: fr.notes, job_id: r.id } })
+        .catch((x) => toast(`Job made, but the freight wasn't saved: ${x.message}`, "err"));
       if (inboxId) await api(`/inbox/${inboxId}/status`, { method: "POST", body: { status: "done", result_kind: "job", result_id: r.id, lines: learnedLines(f.items) } }).catch(() => {});
       toast("Job created and sent to Operations");
       nav(`/jobs/${r.id}`);
@@ -212,6 +217,17 @@ export function JobForm() {
         <div><button type="button" className="btn ghost" onClick={() => setF((s) => ({ ...s, items: [...s.items, blank()] }))}>+ Add item</button>
           <button type="button" className="btn ghost" onClick={() => setAddingItem({ line: -1, name: "" })}>+ New item (not in list)</button></div>
         <Field label="Instructions for Operations"><textarea rows={2} {...set("instructions")} placeholder="Packing, delivery timing, gate pass…" /></Field>
+        {!editId && (canDo("expenses") || canDo("buy")) && (
+          <fieldset className="freight-box">
+            <legend>Freight / delivery cost <span className="muted small">(optional: if already paid. Later: Job → "+ Freight / direct cost")</span></legend>
+            <div className="row-3">
+              <Field label="Freight (Rs)"><input type="number" step="0.01" min="0" value={fr.amount} onChange={(e) => setFr({ ...fr, amount: e.target.value })} placeholder="0" /></Field>
+              <Field label="Paid by"><select value={fr.paid_through} onChange={(e) => setFr({ ...fr, paid_through: e.target.value })}><option value="cash">Cash</option><option value="bank">Bank</option><option value="online">Online / wallet</option></select></Field>
+              <Field label="Paid from account"><AccountSelect value={fr.account_id} mode={fr.paid_through} required={false} onChange={(v) => setFr((x) => ({ ...x, account_id: v }))} /></Field>
+            </div>
+            <Field label="Freight notes"><input value={fr.notes} onChange={(e) => setFr({ ...fr, notes: e.target.value })} placeholder="Vehicle #, Suzuki / Mazda, driver…" /></Field>
+          </fieldset>
+        )}
         {err && <div className="form-error">{err}</div>}
         <div className="form-actions"><button className="btn ghost" onClick={() => nav(-1)}>Cancel</button><button className="btn primary" disabled={saving} onClick={save}>{saving ? "Saving…" : editId ? "Save changes" : "Create Job"}</button></div>
       </div>

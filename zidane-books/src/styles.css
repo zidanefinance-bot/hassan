@@ -602,3 +602,5 @@ td.nowrap, .nowrap { white-space: nowrap; }
 .send-what { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .send-what select { width: auto; }
 .send-what select.sm { padding: 4px 8px; font-size: 13px; }
+.freight-box { border: 1px dashed var(--line, #e2e5eb); border-radius: 10px; padding: 10px 14px; margin: 6px 0; }
+.freight-box legend { font-weight: 600; padding: 0 6px; }
