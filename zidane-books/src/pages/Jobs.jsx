@@ -103,7 +103,7 @@ export function JobForm() {
   const customers = useLoad("/contacts?type=customer");
   const items = useLoad("/items");
   const settings = useLoad("/settings");
-  const [f, setF] = useState({ customer_id: params.get("customer") || "", order_source: "call", customer_po_number: "", customer_po_date: "", required_date: "", delivery_location: "", priority: "normal", fulfilment_type: "stock", instructions: "", items: [blank()] });
+  const [f, setF] = useState({ customer_id: params.get("customer") || "", order_source: "call", customer_po_number: "", customer_po_date: "", required_date: "", delivery_location: "", priority: "normal", fulfilment_type: "stock", instructions: "", freight_charge: "", items: [blank()] });
   const [adding, setAdding] = useState(null); // null, or the customer name typed in the picker
   const [addingItem, setAddingItem] = useState(null); // null, or { line, name, preset }
   const [aiParty, setAiParty] = useState(null);
@@ -140,7 +140,7 @@ export function JobForm() {
     if (!editId) return;
     api(`/jobs/${editId}`).then((j) => setF({
       number: j.number, customer_id: String(j.customer_id), order_source: j.order_source, customer_po_number: j.customer_po_number || "", customer_po_date: j.customer_po_date || "",
-      required_date: j.required_date || "", delivery_location: j.delivery_location || "", priority: j.priority, fulfilment_type: j.fulfilment_type, instructions: j.instructions || "",
+      required_date: j.required_date || "", delivery_location: j.delivery_location || "", priority: j.priority, fulfilment_type: j.fulfilment_type, instructions: j.instructions || "", freight_charge: j.freight_charge || "",
       items: j.items.map((it) => ({ key: it.id, id: it.id, item_id: it.item_id || "", description: it.item_id ? "" : it.name, qty: it.qty, sale_rate: it.sale_rate ?? 0, tax_rate: it.tax_rate ?? 0, wht_income_pct: it.wht_income_pct ?? "", wht_sales_pct: it.wht_sales_pct ?? "" })),
     })).catch((x) => setErr(x.message));
   }, [editId]);
@@ -217,6 +217,7 @@ export function JobForm() {
         <div><button type="button" className="btn ghost" onClick={() => setF((s) => ({ ...s, items: [...s.items, blank()] }))}>+ Add item</button>
           <button type="button" className="btn ghost" onClick={() => setAddingItem({ line: -1, name: "" })}>+ New item (not in list)</button></div>
         <Field label="Instructions for Operations"><textarea rows={2} {...set("instructions")} placeholder="Packing, delivery timing, gate pass…" /></Field>
+        {canDo("price.view") && <Field label="Freight charged to customer (Rs)" hint="On their PO they pay freight? It goes on the Job's invoice as 'Freight' and counts in the Job's revenue"><input type="number" step="0.01" min="0" {...set("freight_charge")} placeholder="0" /></Field>}
         {!editId && (canDo("expenses") || canDo("buy")) && (
           <fieldset className="freight-box">
             <legend>Freight / delivery cost <span className="muted small">(optional: if already paid. Later: Job → "+ Freight / direct cost")</span></legend>
@@ -354,6 +355,7 @@ export function JobView() {
                 <dt>Instructions</dt><dd>{j.instructions || "—"}</dd>
                 {j.customer_phone && <><dt>Customer phone</dt><dd>{j.customer_phone}</dd></>}
                 <dt>Order source</dt><dd>{j.order_source}</dd>
+                {j.freight_charge > 0 && <><dt>Freight (customer pays)</dt><dd>{money(j.freight_charge)} <span className="muted small">· on the invoice</span></dd></>}
               </dl>
             </section>
             {j.economics ? (

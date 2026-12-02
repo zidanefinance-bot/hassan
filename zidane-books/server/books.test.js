@@ -1574,3 +1574,21 @@ test("payment reminder PDF: only overdue, or overdue + due within N days, no led
   assert.match(over.filename, /^Payment-reminder-/);
   assert.ok(soon.buffer.length > 1000 && over.buffer.length > 1000);
 });
+
+test("freight the customer pays (on their PO): on the Job, onto its first invoice as 'Freight', counted in revenue", () => {
+  const db = openDb(":memory:");
+  ensureAdmin(db);
+  seedDemo(db);
+  const cust = db.prepare("SELECT id FROM contacts WHERE type = 'customer' LIMIT 1").get().id;
+  const item = db.prepare("SELECT id FROM items LIMIT 1").get().id;
+  const job = J.createJob(db, 1, { customer_id: cust, freight_charge: 2500, items: [{ item_id: item, qty: 10, sale_rate: 1000 }] });
+  const jobId = job.id ?? job;
+  assert.equal(J.jobEconomics(db, jobId).expected_revenue, 12500);
+  const inv = J.invoiceFromJob(db, 1, jobId);
+  const d = db.prepare("SELECT charges, charges_label, total FROM documents WHERE id = ?").get(inv.id ?? inv);
+  assert.deepEqual([d.charges, d.charges_label, d.total], [2500, "Freight", 12500]);
+  B.setStatus(db, 1, inv.id ?? inv, "open");
+  assert.equal(J.jobEconomics(db, jobId).invoiced_revenue, 12500);
+  // Operations doesn't see what the customer pays
+  assert.equal(J.jobDetail(db, jobId, (p) => p !== "price.view").freight_charge, undefined);
+});

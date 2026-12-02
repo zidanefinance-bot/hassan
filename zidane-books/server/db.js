@@ -52,6 +52,8 @@ export function openDb(file = process.env.DB_FILE || "data/zidane-books.db") {
       WHERE kind IN ('invoice','bill') AND due_date IS NOT NULL`);
   }
   // cost per unit of a Job line taken from our own stock, fixed when it is marked "from stock" (editable on the Job)
+  // freight the customer pays us (on their PO): billed on the Job's invoice as its delivery charge
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('jobs') WHERE name = 'freight_charge'").get()) db.exec("ALTER TABLE jobs ADD COLUMN freight_charge REAL NOT NULL DEFAULT 0");
   if (!db.prepare("SELECT 1 FROM pragma_table_info('job_items') WHERE name = 'stock_rate'").get()) db.exec("ALTER TABLE job_items ADD COLUMN stock_rate REAL");
   setupAccounts(db); // Chart of Accounts, and "paid through" on money records made before it
   // "delivered" only comes from a signed DC: a Job whose signed DC was removed earlier steps back
