@@ -136,7 +136,12 @@ export default function DocumentForm({ kind }) {
   }, [doc?.job_id]); // eslint-disable-line react-hooks/exhaustive-deps
   // what a Job still needs bought, as bill lines (for another Job than the bill's, the line carries that Job)
   const jobLines = (j, lineJob = "") => j.items.filter((it) => it.procurement_status !== "from_stock" && it.qty - (it.purchased_qty || 0) > 0.001)
-    .map((it) => ({ ...blankLine(), item_id: it.item_id || "", description: it.item_id ? "" : it.name, qty: Math.round((it.qty - (it.purchased_qty || 0)) * 1000) / 1000, rate: it.purchase_rate || 0, job_id: lineJob }));
+    .map((it) => {
+      const left = Math.round((it.qty - (it.purchased_qty || 0)) * 1000) / 1000;
+      // packs are bought in bulk: 100 × Sugar 2kg pack → 200 kg of Sugar
+      if (it.pack) return { ...blankLine(), item_id: it.pack.base_id, qty: Math.round(left * it.pack.size * 1000) / 1000, rate: it.pack.base_rate || 0, job_id: lineJob };
+      return { ...blankLine(), item_id: it.item_id || "", description: it.item_id ? "" : it.name, qty: left, rate: it.purchase_rate || 0, job_id: lineJob };
+    });
   // a bill bought together for several Jobs: split each line over the Jobs that still need that item (oldest first);
   // what's left over stays for stock. A line already given a Job is left alone.
   const matchToJobs = async () => {

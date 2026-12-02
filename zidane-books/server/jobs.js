@@ -427,6 +427,8 @@ export function jobDetail(db, id, can) {
       ...(can("ops.read") ? { purchased_qty: bQty(i) } : {}),
       ...(can("price.view") ? { sale_rate: i.sale_rate, tax_rate: i.tax_rate, wht_income_pct: i.wht_income_pct, wht_sales_pct: i.wht_sales_pct } : {}),
       ...(can("cost.view") ? { purchase_rate: i.purchase_rate } : {}),
+      // a pack is bought as its bulk item (Sugar 2kg pack → Sugar, 2 kg each)
+      ...((pk) => (pk ? { pack: { base_id: pk.base_id, size: pk.size, base_rate: can("cost.view") ? db.prepare("SELECT purchase_rate FROM items WHERE id = ?").get(pk.base_id)?.purchase_rate || 0 : undefined } } : {}))(packOf(db, i.item_id)),
     })),
     // each side only sees its own paperwork on the Job (credit notes are Sales', vendor credits Operations')
     documents: docs.filter((d) => DOC_READ[d.kind].some(can)).map((d) => (can("money") ? d : { ...d, paid: undefined })),
