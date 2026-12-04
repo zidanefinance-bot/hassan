@@ -196,7 +196,7 @@ test("a quote priced for 1 bag becomes a Job for the bags confirmed: every line 
 });
 
 
-test("packing sheet: PDF for a hamper Job, refused for a normal Job", async () => {
+test("packing sheet: PDF for a hamper Job and for a normal Job", async () => {
   const { db, cust, kit } = setup();
   const { packingSheetPdf } = await import("./packingSheet.js");
   const jobId = J.jobFromQuote(db, 1, RA.quoteFromKit(db, 1, kit, { contact_id: cust, bags: 274 }));
@@ -206,5 +206,6 @@ test("packing sheet: PDF for a hamper Job, refused for a normal Job", async () =
   assert.equal(f.buffer.subarray(0, 4).toString(), "%PDF");
   assert.match(f.filename, /^Packing-sheet-JOB-/);
   const plain = J.createJob(db, 1, { customer_id: cust, items: [{ description: "Mug", qty: 5 }] });
-  assert.throws(() => packingSheetPdf(db, plain), /ration \/ hamper/);
+  const g = await packingSheetPdf(db, plain);
+  assert.equal(g.buffer.subarray(0, 4).toString(), "%PDF", "every Job gets one");
 });

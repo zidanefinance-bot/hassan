@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { getSetting, httpError, round2 } from "./books.js";
 import * as RA from "./ration.js";
+import { lineTotals } from "./jobs.js";
 
 const LOGO = join(import.meta.dirname, "logo.png");
 const RED = "#C22A2F", INK = "#1D2433", MUTED = "#6B7587", LINE = "#E2E5EB", SOFT = "#F5F6F8", AMBER = "#FFF6E0";
@@ -16,8 +17,12 @@ const amount = (n, unit) => (/^kgs?$/i.test(unit || "") && n > 0 && n < 1 ? `${q
 export function packingSheetPdf(db, jobId) {
   const job = db.prepare("SELECT j.*, c.name AS customer_name FROM jobs j JOIN contacts c ON c.id = j.customer_id WHERE j.id = ?").get(jobId);
   if (!job) throw httpError(404, "Job not found");
-  if (!RA.isRation(job)) throw httpError(400, "A packing sheet is for ration / hamper Jobs (bags)");
-  const st = RA.rationStatus(db, job);
+  const ration = RA.isRation(job);
+  const st = ration ? RA.rationStatus(db, job) : null;
+  // a normal Job: each line, what has gone on a DC already and what is left to pack
+  const sent = ration ? null : lineTotals(db, job.id, "dc", ["issued", "signed"]);
+  const lines = ration ? [] : db.prepare("SELECT ji.*, COALESCE(i.name, ji.description) AS name, i.unit FROM job_items ji LEFT JOIN items i ON i.id = ji.item_id WHERE ji.job_id = ? ORDER BY ji.id").all(job.id)
+    .map((l) => { const s = round2(sent(l).qty); return { ...l, sent: s, left: round2(Math.max(0, l.qty - s)) }; });
   const co = getSetting(db, "company") || {};
   const pdf = new PDFDocument({ size: "A4", margin: 36, info: { Title: `Packing sheet ${job.number}`, Author: co.name } });
   const chunks = []; pdf.on("data", (b) => chunks.push(b));
@@ -33,7 +38,9 @@ export function packingSheetPdf(db, jobId) {
   y = 104;
 
   // the three numbers that matter: bags, by when, left to pack
-  const boxes = [["TOTAL BAGS", q(st.bags), INK, SOFT], ["NEEDED BY", job.required_date ? dt(job.required_date) : "—", RED, "#FDECEC"], ["LEFT TO PACK", q(st.to_pack), INK, AMBER]];
+  const needed = ["NEEDED BY", job.required_date ? dt(job.required_date) : "—", RED, "#FDECEC"];
+  const boxes = ration ? [["TOTAL BAGS", q(st.bags), INK, SOFT], needed, ["LEFT TO PACK", q(st.to_pack), INK, AMBER]]
+    : [["ITEMS", q(lines.length), INK, SOFT], needed, ["ITEMS LEFT TO PACK", q(lines.filter((l) => l.left > 0.001).length), INK, AMBER]];
   const bw = W / 3;
   boxes.forEach(([label, value, color, bg], i) => {
     const x = L + i * bw;
@@ -42,7 +49,7 @@ export function packingSheetPdf(db, jobId) {
     pdf.fillColor(color).font("Helvetica-Bold").fontSize(i === 1 ? 13 : 20).text(value, x + 12, y + (i === 1 ? 24 : 20), { width: bw - 24 });
   });
   y += 62;
-  if (st.packed > 0) { pdf.fillColor(MUTED).font("Helvetica").fontSize(9).text(`Already packed: ${q(st.packed)} bags · sent: ${q(st.delivered)} bags`, L, y); y += 14; }
+  if (ration && st.packed > 0) { pdf.fillColor(MUTED).font("Helvetica").fontSize(9).text(`Already packed: ${q(st.packed)} bags · sent: ${q(st.delivered)} bags`, L, y); y += 14; }
   if (job.priority === "urgent" || job.priority === "high") { pdf.fillColor(RED).font("Helvetica-Bold").fontSize(10).text(job.priority === "urgent" ? "URGENT ORDER" : "High priority", L, y); y += 15; }
 
   const table = (title, cols, rows) => {
@@ -63,7 +70,17 @@ export function packingSheetPdf(db, jobId) {
     y += 10;
   };
 
+  if (!ration) {
+    const any = lines.some((l) => l.sent > 0);
+    const cols = any ? [["#", 24, "left"], ["Item", W - 24 - 95 - 85 - 95 - 50, "left"], ["Order qty", 95, "right"], ["Sent", 85, "right"], ["To pack", 95, "right"], ["Done", 50, "center", true]]
+      : [["#", 24, "left"], ["Item", W - 24 - 130 - 50, "left"], ["Qty to pack", 130, "right"], ["Done", 50, "center", true]];
+    table("Items to pack", cols, lines.map((l, i) => any
+      ? { cells: [String(i + 1), l.name, amount(l.qty, l.unit), amount(l.sent, l.unit), amount(l.left, l.unit), ""], bold: { 4: true }, color: l.left <= 0.001 ? { 4: MUTED } : null }
+      : { cells: [String(i + 1), l.name, amount(l.qty, l.unit), ""], bold: { 2: true } }));
+    if (job.delivery_location) { pdf.fillColor(INK).font("Helvetica-Bold").fontSize(11).text("Deliver to", L, y); pdf.font("Helvetica").fontSize(10).text(job.delivery_location, L, pdf.y + 2, { width: W }); y = pdf.y + 12; }
+  }
   // 1. one bag
+  if (ration) {
   const n = st.bags;
   const cols = [["#", 24, "left"], ["Item", W - 24 - 110 - 130 - 50, "left"], ["Per bag", 110, "right"], [`Total (${q(n)} bags)`, 130, "right"], ["Done", 50, "center", true]];
   table("What goes in one bag", cols,
@@ -77,6 +94,7 @@ export function packingSheetPdf(db, jobId) {
   if (st.points.length) table("Delivery points", [["Point", 150, "left"], ["Address / contact", W - 150 - 70 - 70, "left"], ["Bags", 70, "right"], ["Sent", 70, "right"]],
     st.points.map((p) => ({ cells: [p.name, [p.address, [p.contact, p.phone].filter(Boolean).join(" · ")].filter(Boolean).join(" · "), p.bags ? q(p.bags) : "", q(p.sent)], bold: { 0: true, 2: true } })));
   else if (job.delivery_location) { pdf.fillColor(INK).font("Helvetica-Bold").fontSize(11).text("Deliver to", L, y); pdf.font("Helvetica").fontSize(10).text(job.delivery_location, L, pdf.y + 2, { width: W }); y = pdf.y + 12; }
+  }
 
   // 4. instructions
   if (job.instructions) {
@@ -91,7 +109,7 @@ export function packingSheetPdf(db, jobId) {
   if (y + 70 > BOTTOM) { pdf.addPage(); y = 36; }
   y += 6;
   const third = W / 3;
-  [["Packed by", "Name / sign"], ["Checked by", "Name / sign"], ["Bags packed", "Count / date"]].forEach(([t, s], i) => {
+  [["Packed by", "Name / sign"], ["Checked by", "Name / sign"], ration ? ["Bags packed", "Count / date"] : ["Cartons packed", "Count / date"]].forEach(([t, s], i) => {
     const x = L + i * third;
     pdf.moveTo(x + 6, y + 34).lineTo(x + third - 12, y + 34).strokeColor(INK).lineWidth(0.8).stroke();
     pdf.fillColor(INK).font("Helvetica-Bold").fontSize(9).text(t, x + 6, y + 38);

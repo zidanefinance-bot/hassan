@@ -265,7 +265,7 @@ function updateJobItems(db, job, input) {
 export const LINE_JOB = "COALESCE(l.job_id, d.job_id)";
 // a bill line's cost for its Job: the line before tax, plus its share of the bill's charges less discount
 export const LINE_COST = "l.amount * (1 + (d.charges - d.doc_discount) / NULLIF(d.subtotal - d.discount_total, 0))";
-function lineTotals(db, jobId, kind, statuses) {
+export function lineTotals(db, jobId, kind, statuses) {
   const ph = statuses.map(() => "?").join(",");
   const rows = db.prepare(`SELECT l.item_id, l.description, SUM(l.qty) AS qty, SUM(l.amount) AS amount FROM document_lines l JOIN documents d ON d.id = l.document_id
     WHERE ${LINE_JOB} = ? AND d.kind = ? AND d.status IN (${ph}) GROUP BY l.item_id, l.description`).all(jobId, kind, ...statuses);

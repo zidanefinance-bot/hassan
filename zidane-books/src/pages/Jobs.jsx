@@ -333,6 +333,7 @@ export function JobView() {
             {can("ops.write") && nextOps && step >= 4 && nextOps !== "delivered" && <button className="btn" onClick={() => act(() => api(`/jobs/${id}/ops-status`, { method: "POST", body: { status: nextOps } }), `Marked ${label(nextOps)}`)}>Mark {label(nextOps)}</button>}
             {can("sales.write") && !j.closed && <Link className="btn ghost" to={`/jobs/${id}/edit`}>Edit Job</Link>}
             {(can("admin") || can("sales.write")) && !j.documents.some((d) => !(d.kind === "quote" && d.id === j.quote_id)) && !j.expenses?.length && <button className="btn ghost danger" onClick={async () => { if (confirm(`Delete ${j.number}? Use this for a Job made twice by mistake.`) && await act(() => api(`/jobs/${id}`, { method: "DELETE" }), "Job deleted")) nav("/jobs"); }}>Delete Job</button>}
+            {!j.ration && <a className="btn" href={`/api/jobs/${id}/packing-sheet.pdf`} target="_blank" rel="noreferrer">🖨 Packing sheet</a>}
             {can("buy") && <Link className="btn" to={`/purchase-orders/new?job=${id}`}>+ Purchase order</Link>}
             {can("buy") && <Link className="btn" to={`/bills/new?job=${id}`}>+ Supplier bill</Link>}
             {can("buy") && <button className="btn" onClick={() => setCost(true)}>+ Freight / direct cost</button>}
