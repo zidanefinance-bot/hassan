@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { openDb } from "./db.js";
 import { createApp } from "./app.js";
 import { ensureAdmin } from "./seed.js";
-import { linkDcToInvoices } from "./books.js";
+import { linkDcToInvoices, repairConvertedBills } from "./books.js";
 import { startMailPoller } from "./inbox.js";
 import { startMorningBrief } from "./digest.js";
 import { startOverdueReport } from "./overdueReport.js";
@@ -17,6 +17,8 @@ const db = openDb();
 ensureAdmin(db);
 // DCs issued after their Job's invoice, from before this was automatic: join them to it
 for (const { id } of db.prepare("SELECT id FROM documents WHERE kind = 'dc' AND status IN ('issued','signed') AND job_id IS NOT NULL ORDER BY date, id").all()) linkDcToInvoices(db, id);
+// bills converted from a PO used to lose each line's Job: put it back
+{ const n = repairConvertedBills(db); if (n) console.log(`Bills from POs: ${n} line(s) linked back to their Job`); }
 const uploadDir = process.env.UPLOAD_DIR || join(dirname(process.env.DB_FILE || "data/zidane-books.db"), "uploads");
 const app = createApp(db, { uploadDir });
 if (startMailPoller(db, uploadDir)) console.log("Orders inbox: checking email every few minutes");

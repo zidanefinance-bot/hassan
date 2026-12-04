@@ -392,12 +392,34 @@ export function convertDocument(db, userId, id) {
   const child = db.prepare("SELECT number FROM documents WHERE source_id = ? AND kind = 'bill' AND status != 'void'").get(id);
   if (child) throw httpError(400, `Already billed as ${child.number}`);
   const target = "bill";
-  const lines = db.prepare("SELECT item_id, description, qty, rate, discount_pct, tax_rate FROM document_lines WHERE document_id = ?").all(id);
+  // each line keeps the Job it was ordered for (a PO for two Jobs makes a bill for the same two Jobs)
+  const lines = db.prepare("SELECT item_id, description, qty, rate, discount_pct, tax_rate, job_id FROM document_lines WHERE document_id = ? ORDER BY id").all(id);
   const days = getSetting(db, "paymentTermsDays") || 0;
   const due = new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
-  const newId = saveDocument(db, userId, { kind: target, contact_id: doc.contact_id, date: today(), due_date: due, status: "draft", notes: doc.notes, terms: doc.terms, reference: doc.number, source_id: doc.id, job_id: doc.job_id, lines });
+  const newId = saveDocument(db, userId, { kind: target, contact_id: doc.contact_id, date: today(), due_date: due, status: "draft", notes: doc.notes, terms: doc.terms, reference: doc.number, source_id: doc.id, job_id: doc.job_id, lines,
+    doc_discount: doc.doc_discount, charges: doc.charges, charges_label: doc.charges_label, adjustment: doc.adjustment });
   db.prepare("UPDATE documents SET status = 'billed' WHERE id = ?").run(id);
   return newId;
+}
+
+// Bills made from a PO before lines kept their Job: give each line back the Job its PO line was for. Only lines
+// with no Job of their own are touched, matched to the PO's lines by item and quantity (in order).
+export function repairConvertedBills(db) {
+  let fixed = 0;
+  for (const b of db.prepare("SELECT b.id, b.job_id, b.source_id FROM documents b JOIN documents p ON p.id = b.source_id AND p.kind = 'po' WHERE b.kind = 'bill'").all()) {
+    const po = db.prepare("SELECT item_id, description, qty, job_id FROM document_lines WHERE document_id = ? ORDER BY id").all(b.source_id).filter((l) => l.job_id);
+    if (!po.length) continue;
+    const lines = db.prepare("SELECT id, item_id, description, qty FROM document_lines WHERE document_id = ? AND job_id IS NULL ORDER BY id").all(b.id);
+    for (const l of lines) {
+      const i = po.findIndex((p) => (l.item_id ? p.item_id === l.item_id : p.description === l.description) && Math.abs(p.qty - l.qty) < 0.001);
+      if (i < 0) continue;
+      const [p] = po.splice(i, 1);
+      if (p.job_id === b.job_id) continue; // the bill's own Job already covers it
+      db.prepare("UPDATE document_lines SET job_id = ? WHERE id = ?").run(p.job_id, l.id);
+      fixed++;
+    }
+  }
+  return fixed;
 }
 
 // SQL for "how much has been applied to document d" (use with a documents alias d)

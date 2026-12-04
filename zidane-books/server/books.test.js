@@ -1592,3 +1592,22 @@ test("freight the customer pays (on their PO): on the Job, onto its first invoic
   // Operations doesn't see what the customer pays
   assert.equal(J.jobDetail(db, jobId, (p) => p !== "price.view").freight_charge, undefined);
 });
+
+test("PO → bill keeps each line's Job (a PO for two Jobs), and old converted bills get their Jobs back", () => {
+  const db = openDb(":memory:");
+  ensureAdmin(db);
+  seedDemo(db);
+  const cust = db.prepare("SELECT id FROM contacts WHERE type = 'customer' LIMIT 1").get().id;
+  const sup = db.prepare("SELECT id FROM contacts WHERE type = 'supplier' LIMIT 1").get().id;
+  const [oil, milk] = db.prepare("SELECT id FROM items LIMIT 2").all().map((r) => r.id);
+  const j1 = J.createJob(db, 1, { customer_id: cust, items: [{ item_id: oil, qty: 275, sale_rate: 10 }] }), j2 = J.createJob(db, 1, { customer_id: cust, items: [{ item_id: milk, qty: 15, sale_rate: 10 }] });
+  const id1 = j1.id ?? j1, id2 = j2.id ?? j2;
+  const po = B.saveDocument(db, 1, { kind: "po", contact_id: sup, status: "issued", lines: [{ item_id: oil, qty: 275, rate: 2000, job_id: id1 }, { item_id: milk, qty: 15, rate: 600, job_id: id2 }, { item_id: oil, qty: 72, rate: 2000 }] });
+  const bill = B.convertDocument(db, 1, po);
+  assert.deepEqual(db.prepare("SELECT job_id FROM document_lines WHERE document_id = ? ORDER BY id").all(bill).map((r) => r.job_id), [id1, id2, null]);
+  // an old bill that lost them
+  db.prepare("UPDATE document_lines SET job_id = NULL WHERE document_id = ?").run(bill);
+  assert.equal(B.repairConvertedBills(db), 2);
+  assert.deepEqual(db.prepare("SELECT job_id FROM document_lines WHERE document_id = ? ORDER BY id").all(bill).map((r) => r.job_id), [id1, id2, null]);
+  assert.equal(B.repairConvertedBills(db), 0, "runs once");
+});
