@@ -5,6 +5,7 @@ import { openDb } from "./db.js";
 import { createApp } from "./app.js";
 import { ensureAdmin } from "./seed.js";
 import { linkDcToInvoices, repairConvertedBills } from "./books.js";
+import { runDataFixes } from "./datafix.js";
 import { startMailPoller } from "./inbox.js";
 import { startMorningBrief } from "./digest.js";
 import { startOverdueReport } from "./overdueReport.js";
@@ -17,6 +18,8 @@ const db = openDb();
 ensureAdmin(db);
 // DCs issued after their Job's invoice, from before this was automatic: join them to it
 for (const { id } of db.prepare("SELECT id FROM documents WHERE kind = 'dc' AND status IN ('issued','signed') AND job_id IS NOT NULL ORDER BY date, id").all()) linkDcToInvoices(db, id);
+// one-off clean-ups of the live data (each runs once)
+runDataFixes(db);
 // bills converted from a PO used to lose each line's Job: put it back
 { const n = repairConvertedBills(db); if (n) console.log(`Bills from POs: ${n} line(s) linked back to their Job`); }
 const uploadDir = process.env.UPLOAD_DIR || join(dirname(process.env.DB_FILE || "data/zidane-books.db"), "uploads");

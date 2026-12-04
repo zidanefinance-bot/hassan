@@ -58,3 +58,24 @@ test("making an existing item a pack moves its stock into the bulk item; merging
   const l = db.prepare("SELECT qty, rate FROM document_lines WHERE item_id = ? AND rate = 130").get(sugar);
   assert.deepEqual([l.qty, l.rate], [50, 130]);
 });
+
+test("live data fix: Sugar 1KG → Sugar (kg), the 2kg pack becomes 2 kg of it (its −23 packs = −46 kg), duplicates merged, runs once", async () => {
+  const { runDataFixes } = await import("./datafix.js");
+  const { db, cust, sup } = setup();
+  const put = (id, name, unit, stock, rate) => db.prepare("INSERT INTO items (id, name, unit, stock_qty, purchase_rate, track_stock) VALUES (?, ?, ?, ?, ?, 1)").run(id, name, unit, stock, rate);
+  put(62, "Sugar 1KG", "kg", 61, 129.5); put(122, "SUGAR 2 KGS PACK.", "pack", -23, 259); put(279, "Sugar 2kg Pack", "2kg packet", 0, 0);
+  put(74, "Daal Chana", "kg", 0, 280); put(56, "Dal Chana", "kg", -13.6, 265); put(263, "Daal Monge", "kg", 0, 280); put(57, "Daal Moong", "kg", -14, 240); put(73, "Daal Masroor", "pc", 0, 0); put(58, "Daal Masoor", "kg", -14.3, 197);
+  B.saveDocument(db, 1, { kind: "quote", contact_id: cust, status: "draft", lines: [{ item_id: 279, qty: 25, rate: 298 }] });
+  B.saveDocument(db, 1, { kind: "bill", contact_id: sup, status: "draft", lines: [{ item_id: 74, qty: 5, rate: 280 }] });
+  runDataFixes(db, { log() {}, error(m, e) { throw new Error(`${m} ${e}`); } });
+  const get = (id) => db.prepare("SELECT name, unit, stock_qty, active, pack_of, pack_size, track_stock FROM items WHERE id = ?").get(id);
+  assert.deepEqual([get(62).name, get(62).stock_qty], ["Sugar", 15]);
+  assert.deepEqual([get(122).name, get(122).pack_of, get(122).pack_size, get(122).stock_qty, get(122).track_stock], ["Sugar 2kg pack", 62, 2, 0, 0]);
+  assert.equal(get(279).active, 0);
+  assert.equal(db.prepare("SELECT item_id FROM document_lines WHERE rate = 298").get().item_id, 122, "the quote now has the one 2kg pack");
+  assert.deepEqual([get(56).name, get(74).active, get(57).name, get(263).active, get(73).active], ["Daal Chana", 0, "Daal Moong", 0, 0]);
+  assert.equal(db.prepare("SELECT item_id FROM document_lines WHERE rate = 280").get().item_id, 56);
+  // once only
+  runDataFixes(db, { log() {}, error() {} });
+  assert.equal(get(62).stock_qty, 15);
+});
