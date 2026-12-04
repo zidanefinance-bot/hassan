@@ -172,7 +172,7 @@ export function JobForm() {
   };
   return (
     <>
-      <PageHead title={editId ? "Edit Job" : "New Job"} sub={editId ? "Correct quantities, rates or items. What's already on a bill, DC or invoice can't go below that." : "For a confirmed order. Customer PO is optional; Operations gets only what it needs to fulfil."} />
+      <PageHead title={editId ? "Edit Job" : "New Job"} sub={editId ? "Correct quantities, rates or items. A quantity can't go below what's already on a DC or invoice." : "For a confirmed order. Customer PO is optional; Operations gets only what it needs to fulfil."} />
       {aiParty && !f.customer_id && <div className="ai-banner">The PO is from <b>{aiParty}</b>, who isn't in your customers yet. <button className="btn sm" onClick={() => setAdding(aiParty)}>+ Add {aiParty} as a new customer</button></div>}
       {aiFilled && <div className="ai-banner">✨ Filled from the customer's PO. Lines marked <span className="ai-flag">check</span> weren't matched to one of your items for sure. Pick the right item (it's remembered for next time) or add them as new items.
         {missingLines(f.items).length > 0 && <> <button className="btn sm" onClick={() => setCreating(true)}>+ Add the {missingLines(f.items).length} new item(s) to my items</button></>}</div>}

@@ -1014,7 +1014,8 @@ test("QA round: buying, delivering and invoicing follow the real paperwork", asy
     // correcting the Job: what's billed / delivered / invoiced holds; other lines can change or go
     const items = db.prepare("SELECT * FROM job_items WHERE job_id = ? ORDER BY id").all(job);
     const put = (lines) => call(sales, "PUT", `/jobs/${job}`, { items: lines });
-    assert.match((await put([{ id: items[0].id, item_id: a, qty: 12, sale_rate: 100 }, { id: items[1].id, item_id: b, qty: 4, sale_rate: 50 }])).body.error, /can't go below/);
+    assert.match((await put([{ id: items[0].id, item_id: a, qty: 8, sale_rate: 100 }, { id: items[1].id, item_id: b, qty: 4, sale_rate: 50 }])).body.error, /can't go below/, "10 delivered and invoiced");
+    assert.equal((await put([{ id: items[0].id, item_id: a, qty: 12, sale_rate: 100 }, { id: items[1].id, item_id: b, qty: 4, sale_rate: 50 }])).status, 200, "15 bought but the customer wants 12: fine, extra stays in stock");
     assert.match((await put([{ id: items[1].id, item_id: b, qty: 4, sale_rate: 50 }])).body.error, /can't be removed/);
     const c3 = db.prepare("SELECT id FROM items ORDER BY id LIMIT 1 OFFSET 2").get().id;
     assert.equal((await put([{ id: items[0].id, item_id: a, qty: 15, sale_rate: 110 }, { item_id: c3, qty: 2, sale_rate: 70 }])).status, 200, "b goes, a new line comes");

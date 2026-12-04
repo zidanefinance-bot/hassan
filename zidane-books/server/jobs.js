@@ -239,7 +239,9 @@ function updateJobItems(db, job, input) {
       const t = taken(it);
       const sameItem = (Number(l.item_id) || null) === (it.item_id || null) && (it.item_id || (l.description || null) === (it.description || null));
       if (!sameItem && t > 0) throw httpError(400, `${it.name} is already on a bill, DC or invoice, so it can't be changed to another item`);
-      if (qty < t - 0.001) throw httpError(400, `${it.name}: ${t} is already on a bill, DC or invoice, so the quantity can't go below that`);
+      // buying more than the customer ordered is normal (spare / damage): only what was delivered or invoiced is a floor
+      const sold = Math.max(used.dc(it).qty, used.invoice(it).qty);
+      if (qty < sold - 0.001) throw httpError(400, `${it.name}: ${sold} is already on a DC or invoice to the customer, so the quantity can't go below that`);
       // more than was bought before: back to buying
       const status = qty > it.qty + 0.001 && ["bought", "partial"].includes(it.procurement_status) ? (used.bill(it).qty > 0 ? "partial" : "to_buy") : it.procurement_status;
       if (status !== it.procurement_status) addsBuying = true;
