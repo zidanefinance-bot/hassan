@@ -1,5 +1,5 @@
 // Packing sheet for a ration / hamper Job: what goes in one bag and how much in all, the packing material, how many
-// bags, by when, where they go, and tick boxes + signatures for the packing team. No rates (it goes to the floor).
+// bags, by when, where they go, and tick boxes + signatures for the packing team. No rates or stock (it goes to the floor).
 import PDFDocument from "pdfkit";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -18,7 +18,6 @@ export function packingSheetPdf(db, jobId) {
   if (!job) throw httpError(404, "Job not found");
   if (!RA.isRation(job)) throw httpError(400, "A packing sheet is for ration / hamper Jobs (bags)");
   const st = RA.rationStatus(db, job);
-  const stock = (id) => (id ? db.prepare("SELECT stock_qty, track_stock FROM items WHERE id = ?").get(id) : null);
   const co = getSetting(db, "company") || {};
   const pdf = new PDFDocument({ size: "A4", margin: 36, info: { Title: `Packing sheet ${job.number}`, Author: co.name } });
   const chunks = []; pdf.on("data", (b) => chunks.push(b));
@@ -34,7 +33,7 @@ export function packingSheetPdf(db, jobId) {
   y = 104;
 
   // the three numbers that matter: bags, by when, left to pack
-  const boxes = [["TOTAL BAGS", q(st.bags), INK, SOFT], ["MAAL CHAHIYE (NEEDED BY)", job.required_date ? dt(job.required_date) : "—", RED, "#FDECEC"], ["PACK KARNE BAQI (TO PACK)", q(st.to_pack), INK, AMBER]];
+  const boxes = [["TOTAL BAGS", q(st.bags), INK, SOFT], ["NEEDED BY", job.required_date ? dt(job.required_date) : "—", RED, "#FDECEC"], ["LEFT TO PACK", q(st.to_pack), INK, AMBER]];
   const bw = W / 3;
   boxes.forEach(([label, value, color, bg], i) => {
     const x = L + i * bw;
@@ -66,29 +65,24 @@ export function packingSheetPdf(db, jobId) {
 
   // 1. one bag
   const n = st.bags;
-  table(`Ek bag mein kya jayega (one bag)`, [["#", 24, "left"], ["Item", W - 24 - 95 - 110 - 95 - 40, "left"], ["Ek bag mein", 95, "right"], [`Kul (${q(n)} bags)`, 110, "right"], ["Stock mein", 95, "right"], ["Done", 40, "center", true]],
-    st.contents.map((c, i) => {
-      const s = stock(c.item_id), short = s?.track_stock && s.stock_qty < c.qty - 0.001;
-      return { cells: [String(i + 1), c.name, amount(c.per_bag, c.unit), amount(round2(c.per_bag * n), c.unit), s?.track_stock ? amount(s.stock_qty, c.unit) : "", ""], bold: { 2: true, 3: true }, color: short ? { 4: RED } : null };
-    }));
+  const cols = [["#", 24, "left"], ["Item", W - 24 - 110 - 130 - 50, "left"], ["Per bag", 110, "right"], [`Total (${q(n)} bags)`, 130, "right"], ["Done", 50, "center", true]];
+  table("What goes in one bag", cols,
+    st.contents.map((c, i) => ({ cells: [String(i + 1), c.name, amount(c.per_bag, c.unit), amount(round2(c.per_bag * n), c.unit), ""], bold: { 2: true, 3: true } })));
 
-  if (st.contents.some((c) => { const s = stock(c.item_id); return s?.track_stock && s.stock_qty < c.qty - 0.001; })) {
-    pdf.fillColor(RED).font("Helvetica").fontSize(8.5).text("Laal stock = itna maal store mein nahi hai, pehle mangwana hoga.", L, y - 6); y = pdf.y + 8;
-  }
   // 2. packing material
-  if (st.materials.length) table("Packing material", [["#", 24, "left"], ["Item", W - 24 - 95 - 110 - 95 - 40, "left"], ["Ek bag mein", 95, "right"], [`Kul (${q(n)} bags)`, 110, "right"], ["Stock mein", 95, "right"], ["Done", 40, "center", true]],
-    st.materials.map((m, i) => { const s = stock(m.item_id); return { cells: [String(i + 1), m.name, amount(m.per_bag, m.unit), amount(m.qty, m.unit), s?.track_stock ? amount(s.stock_qty, m.unit) : "", ""], bold: { 2: true, 3: true } }; }));
+  if (st.materials.length) table("Packing material", cols,
+    st.materials.map((m, i) => ({ cells: [String(i + 1), m.name, amount(m.per_bag, m.unit), amount(m.qty, m.unit), ""], bold: { 2: true, 3: true } })));
 
   // 3. where they go
-  if (st.points.length) table("Kahan bhejna hai (delivery points)", [["Point", 150, "left"], ["Address / contact", W - 150 - 70 - 70, "left"], ["Bags", 70, "right"], ["Bheje", 70, "right"]],
+  if (st.points.length) table("Delivery points", [["Point", 150, "left"], ["Address / contact", W - 150 - 70 - 70, "left"], ["Bags", 70, "right"], ["Sent", 70, "right"]],
     st.points.map((p) => ({ cells: [p.name, [p.address, [p.contact, p.phone].filter(Boolean).join(" · ")].filter(Boolean).join(" · "), p.bags ? q(p.bags) : "", q(p.sent)], bold: { 0: true, 2: true } })));
-  else if (job.delivery_location) { pdf.fillColor(INK).font("Helvetica-Bold").fontSize(11).text("Kahan bhejna hai", L, y); pdf.font("Helvetica").fontSize(10).text(job.delivery_location, L, pdf.y + 2, { width: W }); y = pdf.y + 12; }
+  else if (job.delivery_location) { pdf.fillColor(INK).font("Helvetica-Bold").fontSize(11).text("Deliver to", L, y); pdf.font("Helvetica").fontSize(10).text(job.delivery_location, L, pdf.y + 2, { width: W }); y = pdf.y + 12; }
 
   // 4. instructions
   if (job.instructions) {
     if (y + 50 > BOTTOM) { pdf.addPage(); y = 36; }
     pdf.font("Helvetica").fontSize(10); pdf.roundedRect(L, y, W, 26 + pdf.heightOfString(job.instructions, { width: W - 20 }), 6).fillAndStroke(AMBER, LINE);
-    pdf.fillColor(INK).font("Helvetica-Bold").fontSize(9).text("HIDAYAT (INSTRUCTIONS)", L + 10, y + 6);
+    pdf.fillColor(INK).font("Helvetica-Bold").fontSize(9).text("INSTRUCTIONS", L + 10, y + 6);
     pdf.font("Helvetica").fontSize(10).text(job.instructions, L + 10, pdf.y + 2, { width: W - 20 });
     y = pdf.y + 16;
   }
@@ -97,7 +91,7 @@ export function packingSheetPdf(db, jobId) {
   if (y + 70 > BOTTOM) { pdf.addPage(); y = 36; }
   y += 6;
   const third = W / 3;
-  [["Packed by", "Naam / sign"], ["Checked by", "Naam / sign"], ["Bags packed", "Ginti / date"]].forEach(([t, s], i) => {
+  [["Packed by", "Name / sign"], ["Checked by", "Name / sign"], ["Bags packed", "Count / date"]].forEach(([t, s], i) => {
     const x = L + i * third;
     pdf.moveTo(x + 6, y + 34).lineTo(x + third - 12, y + 34).strokeColor(INK).lineWidth(0.8).stroke();
     pdf.fillColor(INK).font("Helvetica-Bold").fontSize(9).text(t, x + 6, y + 38);
