@@ -195,3 +195,16 @@ test("a quote priced for 1 bag becomes a Job for the bags confirmed: every line 
   assert.deepEqual(RA.perBag(db, j2).map((l) => l.per_bag), [1, 1, 2, 1]);
 });
 
+
+test("packing sheet: PDF for a hamper Job, refused for a normal Job", async () => {
+  const { db, cust, kit } = setup();
+  const { packingSheetPdf } = await import("./packingSheet.js");
+  const jobId = J.jobFromQuote(db, 1, RA.quoteFromKit(db, 1, kit, { contact_id: cust, bags: 274 }));
+  db.prepare("UPDATE jobs SET required_date = '2027-02-10', instructions = 'Daal alag shopper mein' WHERE id = ?").run(jobId);
+  RA.addPacking(db, 1, jobId, { bags: 50 });
+  const f = await packingSheetPdf(db, jobId);
+  assert.equal(f.buffer.subarray(0, 4).toString(), "%PDF");
+  assert.match(f.filename, /^Packing-sheet-JOB-/);
+  const plain = J.createJob(db, 1, { customer_id: cust, items: [{ description: "Mug", qty: 5 }] });
+  assert.throws(() => packingSheetPdf(db, plain), /ration \/ hamper/);
+});

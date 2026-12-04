@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, Field, fmtDate, Modal, money, num, today, useAuth, useToast, SHOW_AS_OPTIONS } from "../lib.jsx";
+import ShareButton from "./ShareButton.jsx";
 
 export default function RationPanel({ job, onChange }) {
   const r = job.ration;
@@ -24,6 +25,8 @@ export default function RationPanel({ job, onChange }) {
           {r.price_per_bag !== undefined && <p className="muted small">Rate per bag {money(r.price_per_bag)}{r.cost_per_bag !== undefined && <> · cost per bag {money(r.cost_per_bag)} (goods {money(r.goods_cost_per_bag)} + labour, packing, loading, delivery {money(r.other_cost_per_bag)}) · margin <b className={r.price_per_bag - r.cost_per_bag < 0 ? "neg" : "pos"}>{money(r.price_per_bag - r.cost_per_bag)}</b> per bag</>}</p>}
         </div>
         <div className="ration-actions">
+          <a className="btn" href={`/api/jobs/${job.id}/packing-sheet.pdf`} target="_blank" rel="noreferrer">🖨 Packing sheet</a>
+          <ShareButton url={`/api/jobs/${job.id}/packing-sheet.pdf`} title={`Packing sheet ${job.number}`} text={`Packing sheet ${job.number}${job.required_date ? ` · maal chahiye ${fmtDate(job.required_date)}` : ""}`} />
           {(can("ops.write") || can("buy")) && !job.closed && r.to_pack > 0 && <button className="btn primary" onClick={() => setPack(true)}>+ Record packing</button>}
           {can("sales.write") && !job.closed && r.ready_to_send > 0 && <button className="btn" onClick={() => setDoc("dc")}>DC for bags</button>}
           {can("sales.write") && !job.closed && r.invoiced < r.bags && <button className="btn" onClick={() => setDoc("invoice")}>Invoice bags</button>}

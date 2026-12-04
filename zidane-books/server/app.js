@@ -24,6 +24,7 @@ import { documentPdf } from "./pdf.js";
 import { statementPdf } from "./statementPdf.js";
 import * as OD from "./overdueReport.js";
 import * as PK from "./packs.js";
+import { packingSheetPdf } from "./packingSheet.js";
 import * as AS from "./assistant.js";
 import * as L from "./ledger.js";
 import * as RA from "./ration.js";
@@ -354,6 +355,13 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     res.json(J.jobList(db, req.query).map((j) => ({ ...j, ...(sales ? {} : { dc_count: undefined, signed_dc_count: undefined, invoice_count: undefined }), ...(ops ? {} : { bill_count: undefined }) })));
   });
   api.get("/jobs/:id", (req, res) => { needJobs(req); res.json(J.jobDetail(db, id(req), cans(req))); });
+  api.get("/jobs/:id/packing-sheet.pdf", async (req, res) => {
+    needJobs(req);
+    const f = await packingSheetPdf(db, id(req));
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `${req.query.download ? "attachment" : "inline"}; filename="${f.filename}"`);
+    res.send(f.buffer);
+  });
   api.post("/jobs", requirePerm("sales.write"), (req, res) => {
     const jobId = J.createJob(db, req.user.id, req.body);
     C.notifyEvent(db, req.user.id, "job.created", { jobId });
