@@ -1,0 +1,12 @@
+# Android build output
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+android/keystore.properties
+*.jks
+*.keystore
+
+# Generated into the APK by tools/build-apk.sh
+android/app/src/main/assets/index.html
+android/app/src/main/assets/*.png

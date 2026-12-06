@@ -58,7 +58,7 @@ are for).
 **GitHub Pages** — this repo is already set up for it:
 
 1. GitHub → this repo → **Settings** → **Pages**
-2. *Source*: **Deploy from a branch**, branch `main`, folder `/ (root)` → **Save**
+2. *Source*: **Deploy from a branch**, pick the branch, folder **`/docs`** → **Save**
 3. Wait ~1 minute. Your game is at
    `https://<your-username>.github.io/<repo-name>/`
 
@@ -71,16 +71,31 @@ pick it up.
 
 ### 3. App Store and Google Play — real money and real accounts
 
-Wrap the same files with [Capacitor](https://capacitorjs.com/):
+**Android is already built for you** — the `android/` folder is a complete Android
+Studio project. Open it in Android Studio, or from a terminal:
 
 ```bash
-npm init -y
-npm install @capacitor/core @capacitor/cli
-npx cap init "Imposter" "com.yourname.imposter" --web-dir=.
-npx cap add android     # needs Android Studio
-npx cap add ios         # needs a Mac with Xcode
-npx cap open android
+export ANDROID_HOME=~/Android/Sdk
+./tools/build-apk.sh              # debug APK you can sideload today
+./tools/build-apk.sh release      # signed APK for the Play Store
 ```
+
+A release build needs `android/keystore.properties`:
+
+```properties
+storeFile=../imposter.jks
+storePassword=...
+keyAlias=imposter
+keyPassword=...
+```
+
+Create the keystore once with
+`keytool -genkeypair -v -keystore imposter.jks -alias imposter -keyalg RSA -keysize 2048 -validity 10000`.
+**Keep that file and its password safe** — lose it and you can never update the app
+on Play again.
+
+**iOS** has no project here; it needs a Mac. Wrap `docs/` with
+[Capacitor](https://capacitorjs.com/) (`npx cap add ios`) on a Mac with Xcode.
 
 | | Cost | Also needed |
 |---|---|---|
@@ -94,10 +109,20 @@ proper icon and screenshots.
 **Name check:** there are already dozens of apps called *Imposter* on both stores.
 Pick something distinctive before you submit.
 
+## Layout
+
+| Path | What it is |
+|---|---|
+| `docs/` | The web app. This is the GitHub Pages source and the only thing a browser needs. |
+| `android/` | Android Studio project — a single WebView that loads `docs/index.html` from assets. No permissions, no network, no third-party libraries. |
+| `tools/build-apk.sh` | Copies `docs/` into the APK, swaps Google Fonts for the bundled copies, runs Gradle. |
+| `tools/bundle-fonts.py` | Downloads the woff2 files the APK ships so the app has no network dependency. |
+
 ## Tech
 
-Plain `index.html` — no build step, no framework, no dependencies except two Google
-Fonts. Player names and settings are kept in `localStorage`.
+`docs/index.html` is the whole game — no build step, no framework, no dependencies
+except two Google Fonts (bundled locally in the APK). Player names and settings are
+kept in `localStorage`.
 
 ## Not built yet
 

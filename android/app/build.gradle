@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.zidanefinance.imposter'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.zidanefinance.imposter"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    // Debug builds are signed with Android's throwaway debug key and install
+    // straight onto a phone. For the Play Store, add android/keystore.properties
+    // with storeFile / storePassword / keyAlias / keyPassword and run
+    // `gradle assembleRelease`.
+    signingConfigs {
+        release {
+            def f = rootProject.file("keystore.properties")
+            if (f.exists()) {
+                def props = new Properties()
+                f.withInputStream { props.load(it) }
+                storeFile = rootProject.file(props['storeFile'])
+                storePassword = props['storePassword']
+                keyAlias = props['keyAlias']
+                keyPassword = props['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (rootProject.file("keystore.properties").exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
