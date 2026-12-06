@@ -10,3 +10,6 @@ android/keystore.properties
 # Generated into the APK by tools/build-apk.sh
 android/app/src/main/assets/index.html
 android/app/src/main/assets/*.png
+
+# Built APK copied to the project root for download
+/Imposter-*.apk

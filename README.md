@@ -71,8 +71,10 @@ pick it up.
 
 ### 3. App Store and Google Play — real money and real accounts
 
-**Android is already built for you** — the `android/` folder is a complete Android
-Studio project. Open it in Android Studio, or from a terminal:
+**Android is already built and verified.** The `android/` folder is a complete
+Android Studio project: one WebView, **zero permissions, no network access, no
+third-party libraries**, fonts bundled as woff2 so it runs with no signal.
+Open it in Android Studio, or from a terminal:
 
 ```bash
 export ANDROID_HOME=~/Android/Sdk
