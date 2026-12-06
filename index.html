@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Imposter Kaun?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Hind:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet">
+<style>
+/* Truck-art party game: deep cobalt panel, marigold chrome lettering, scalloped mudflap trim.
+   Layout: one phone-width column, screens swap in place, reveal is a flipping card. */
+:root{
+  --panel:#0d1b33;      /* truck panel cobalt */
+  --panel-2:#142847;    /* raised panel */
+  --cream:#f6e9cf;      /* chrome-plate cream */
+  --gold:#f0ab1d;       /* marigold */
+  --rose:#e03a62;       /* crimson rose */
+  --jade:#19a98d;       /* enamel green */
+  --ink:#071124;
+  --muted:#9db0cf;
+  --line:rgba(246,233,207,.16);
+  --display:"Baloo Bhaijaan 2","Trebuchet MS",system-ui,sans-serif;
+  --body:"Hind","Segoe UI",system-ui,-apple-system,sans-serif;
+  --urdu:"Noto Nastaliq Urdu",serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(120% 70% at 50% -10%, #1b3157 0%, transparent 60%),
+    var(--panel);
+  color:var(--cream);
+  font-family:var(--body);
+  font-size:16px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{
+  min-height:100%;
+  max-width:460px;
+  margin:0 auto;
+  padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)) 16px;
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+}
+/* scalloped truck mudflap trim */
+.trim{
+  height:13px;flex:none;
+  background:repeating-linear-gradient(90deg,var(--gold) 0 13px,var(--rose) 13px 26px,var(--jade) 26px 39px,var(--cream) 39px 52px);
+  -webkit-mask-image:radial-gradient(circle at 6.5px 0,#000 6px,transparent 6.4px);
+  mask-image:radial-gradient(circle at 6.5px 0,#000 6px,transparent 6.4px);
+  -webkit-mask-size:13px 13px;mask-size:13px 13px;
+  -webkit-mask-repeat:repeat-x;mask-repeat:repeat-x;
+  opacity:.9;
+}
+header{text-align:center}
+.urdu{font-family:var(--urdu);font-size:22px;line-height:2.1;color:var(--gold);margin:0 0 2px}
+h1{
+  font-family:var(--display);font-weight:800;
+  font-size:clamp(34px,11vw,46px);line-height:1;margin:0;
+  letter-spacing:-.01em;text-wrap:balance;
+  color:var(--cream);
+  text-shadow:0 2px 0 var(--rose),0 4px 0 rgba(0,0,0,.35);
+}
+.tag{margin:8px 0 0;color:var(--muted);font-size:14px;letter-spacing:.02em}
+
+h2{font-family:var(--display);font-weight:700;font-size:26px;line-height:1.15;margin:0;text-wrap:balance}
+h3{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.07em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}
+p{margin:0}
+.sub{color:var(--muted);font-size:14px}
+
+.card{
+  background:var(--panel-2);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:16px;
+}
+.stack{display:flex;flex-direction:column;gap:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:12px}
+
+.btn{
+  display:block;width:100%;
+  font-family:var(--display);font-weight:800;font-size:19px;
+  padding:15px 18px;border-radius:16px;
+  background:var(--gold);color:var(--ink);
+  box-shadow:0 4px 0 #a86f06;
+  transition:transform .08s ease,box-shadow .08s ease;
+}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a86f06}
+.btn[disabled]{opacity:.4;cursor:not-allowed;box-shadow:0 4px 0 #6b4a0b}
+.btn.alt{background:var(--jade);color:#04231d;box-shadow:0 4px 0 #0c6b58}
+.btn.alt:active{box-shadow:0 1px 0 #0c6b58}
+.btn.ghost{background:transparent;color:var(--cream);border:1.5px solid var(--line);box-shadow:none;font-size:16px;padding:12px 16px}
+.btn.ghost:active{transform:translateY(1px)}
+.btn.sm{font-size:15px;padding:11px 14px;box-shadow:none;border-radius:13px}
+
+/* chips */
+.chip{
+  font-family:var(--body);font-weight:600;font-size:14px;
+  padding:9px 13px;border-radius:999px;
+  border:1.5px solid var(--line);color:var(--cream);background:rgba(246,233,207,.04);
+  text-align:left;
+}
+.chip[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.chip small{display:block;font-weight:500;font-size:11px;opacity:.7;letter-spacing:.03em}
+.seg{display:flex;gap:6px;background:rgba(0,0,0,.25);padding:5px;border-radius:14px}
+.seg button{flex:1;padding:10px 6px;border-radius:10px;font-weight:600;font-size:14px;color:var(--muted);text-align:center}
+.seg button[aria-pressed="true"]{background:var(--cream);color:var(--ink)}
+
+/* players */
+.plist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.pitem{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.22);border-radius:13px;padding:5px 6px 5px 14px}
+.pitem .n{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.pitem .sc{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:700;font-family:var(--display)}
+.x{width:34px;height:34px;flex:none;border-radius:10px;color:var(--muted);font-size:20px;line-height:1}
+.x:hover{color:var(--rose);background:rgba(224,58,98,.12)}
+input[type=text]{
+  font:inherit;width:100%;padding:13px 14px;border-radius:13px;
+  background:rgba(0,0,0,.3);border:1.5px solid var(--line);color:var(--cream);
+}
+input[type=text]::placeholder{color:#6f84a6}
+input[type=text]:focus{border-color:var(--gold);outline:none}
+
+/* flip card */
+.flip{perspective:1200px;aspect-ratio:3/4;max-height:52vh;margin:0 auto;width:100%}
+.flip-in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.85,.25,1)}
+.flip.on .flip-in{transform:rotateY(180deg)}
+.face{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;padding:22px;text-align:center;
+}
+.face.front{
+  background:
+    repeating-conic-gradient(from 0deg at 50% 50%, var(--rose) 0 15deg, var(--panel-2) 15deg 30deg);
+  border:4px solid var(--gold);
+}
+.front .seal{
+  background:var(--panel);border:3px solid var(--gold);border-radius:999px;
+  width:132px;height:132px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-weight:800;font-size:17px;color:var(--gold);line-height:1.1;
+}
+.front .hint{position:absolute;bottom:20px;left:0;right:0;font-weight:600;color:var(--cream);font-size:15px}
+.face.back{transform:rotateY(180deg);background:var(--cream);color:var(--ink);border:4px solid var(--gold)}
+.face.back.imp{background:var(--rose);color:#fff;border-color:#fff}
+.lbl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;opacity:.7}
+.word{font-family:var(--display);font-weight:800;font-size:clamp(28px,8.5vw,40px);line-height:1.08;text-wrap:balance}
+.impword{font-family:var(--display);font-weight:800;font-size:clamp(34px,11vw,48px);letter-spacing:.02em;line-height:1}
+
+/* turn order */
+.ord{display:flex;flex-direction:column;gap:6px}
+.ord li{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:12px;background:rgba(0,0,0,.2);font-weight:600}
+.ord li:first-child{background:var(--gold);color:var(--ink)}
+.ord .num{font-family:var(--display);font-weight:800;width:24px;text-align:center;opacity:.75;font-variant-numeric:tabular-nums}
+ol,ul{margin:0;padding:0;list-style:none}
+
+.clock{
+  font-family:var(--display);font-weight:800;font-size:60px;line-height:1;
+  font-variant-numeric:tabular-nums;text-align:center;color:var(--gold);
+}
+.clock.low{color:var(--rose)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vbtn{
+  padding:16px 10px;border-radius:14px;background:rgba(246,233,207,.06);
+  border:1.5px solid var(--line);font-weight:700;font-family:var(--display);font-size:17px;
+  overflow-wrap:anywhere;
+}
+.vbtn[aria-pressed="true"]{background:var(--rose);border-color:var(--rose);color:#fff}
+
+.verdict{text-align:center;padding:20px 16px;border-radius:18px;border:2px solid}
+.verdict.crew{background:rgba(25,169,141,.14);border-color:var(--jade)}
+.verdict.imp{background:rgba(224,58,98,.14);border-color:var(--rose)}
+.verdict .big{font-family:var(--display);font-weight:800;font-size:30px;line-height:1.1;margin:0 0 4px}
+.verdict.crew .big{color:var(--jade)}
+.verdict.imp .big{color:var(--rose)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.kv:last-child{border-bottom:0}
+.kv b{font-family:var(--display);font-weight:700}
+.pill{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--rose);color:#fff}
+.pill.crewp{background:var(--jade);color:#04231d}
+.foot{text-align:center;color:var(--muted);font-size:13px;margin-top:auto;padding-top:6px}
+.err{color:var(--rose);font-weight:600;font-size:14px}
+@media (prefers-reduced-motion:reduce){
+  .flip-in{transition:none}
+  .btn{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="trim" aria-hidden="true"></div>
+<div class="wrap" id="app"></div>
+
+<script>
+/* ---------- word banks: easy, everyday Pakistani / Indian words ---------- */
+var CATS=[
+{id:"pak",name:"Pakistani Hastiyan",en:"Famous Pakistanis",words:[
+"Imran Khan","Wasim Akram","Shoaib Akhtar","Babar Azam","Shahid Afridi","Javed Miandad","Inzamam ul Haq","Misbah ul Haq","Younis Khan","Sarfaraz Ahmed","Mohammad Rizwan","Shaheen Afridi","Naseem Shah","Hasan Ali","Fakhar Zaman","Saim Ayub","Arshad Nadeem","Jahangir Khan","Quaid e Azam","Allama Iqbal","Abdul Sattar Edhi","Abdul Qadeer Khan","Malala Yousafzai","Arfa Karim","Nusrat Fateh Ali Khan","Rahat Fateh Ali Khan","Atif Aslam","Ali Zafar","Abrar ul Haq","Momina Mustehsan","Fawad Khan","Mahira Khan","Humayun Saeed","Ayeza Khan","Sajal Aly","Fahad Mustafa","Waseem Badami","Moin Akhtar","Umer Sharif","Anwar Maqsood","Faiz Ahmed Faiz","Ahmed Faraz"]},
+
+{id:"ind",name:"Indian Hastiyan",en:"Famous Indians",words:[
+"Shah Rukh Khan","Salman Khan","Aamir Khan","Amitabh Bachchan","Hrithik Roshan","Akshay Kumar","Ajay Devgn","Ranveer Singh","Ranbir Kapoor","Nawazuddin Siddiqui","Deepika Padukone","Aishwarya Rai","Katrina Kaif","Alia Bhatt","Kareena Kapoor","Madhuri Dixit","Priyanka Chopra","Kajol","Sridevi","Rajinikanth","Allu Arjun","Prabhas","Virat Kohli","Sachin Tendulkar","MS Dhoni","Rohit Sharma","Jasprit Bumrah","Hardik Pandya","Yuvraj Singh","Kapil Dev","Sunil Gavaskar","Sania Mirza","PV Sindhu","Neeraj Chopra","Milkha Singh","Lata Mangeshkar","Kishore Kumar","AR Rahman","Arijit Singh","Shreya Ghoshal","Kapil Sharma","Mahatma Gandhi","APJ Abdul Kalam","Ratan Tata"]},
+
+{id:"cricket",name:"Cricket",en:"Cricket words",words:[
+"Chakka","Chauka","Googly","Yorker","Bouncer","Wicket","Umpire","Bat","Ball","LBW","Catch","Run out","No ball","Wide","Century","Duck","Stump","Toss","Helmet","Pads","Gloves","Boundary","Hat trick","Powerplay","Third umpire","DRS","Spinner","Fast bowler","Wicket keeper","Captain","Nets","Trophy","Scoreboard","Sweep shot","Cover drive","Appeal","Free hit","Night match","Pitch","Gully","Slip","Maiden over","Super over","Man of the match"]},
+
+{id:"khana",name:"Pakistani Khanay",en:"Food",words:[
+"Biryani","Nihari","Haleem","Karahi","Seekh Kabab","Chapli Kabab","Samosa","Pakora","Jalebi","Gulab Jamun","Kheer","Falooda","Lassi","Chai","Paratha","Naan","Halwa Puri","Chana Chaat","Dahi Bhallay","Gol Gappay","Bun Kabab","Shawarma","Pulao","Qorma","Daal Chawal","Saag","Rabri","Barfi","Sohan Halwa","Sajji","Chicken Tikka","Malai Boti","Paya","Murgh Cholay","Aloo Gosht","Bhindi","Karela","Achar","Raita","Sheer Khurma","Kulfi","Rooh Afza","Anda Paratha","Chapati","Qeema","Pani Puri","Doodh Patti","Rusk"]},
+
+{id:"jagah",name:"Shehar aur Jagahen",en:"Cities and places",words:[
+"Karachi","Lahore","Islamabad","Peshawar","Quetta","Multan","Faisalabad","Rawalpindi","Hyderabad","Sialkot","Gujranwala","Murree","Swat","Hunza","Skardu","Naran","Kaghan","Gwadar","Thar","Minar e Pakistan","Badshahi Masjid","Faisal Masjid","Mazar e Quaid","K2","Khyber Pass","Lahore Fort","Clifton Beach","Saif ul Malook","Deosai","Chitral","Attabad Lake","Khunjerab","Bahawalpur","Sukkur","Larkana","Mohenjo Daro","Taxila","Wagah Border","Daman e Koh","Shalimar Bagh","Rohtas Fort","Anarkali Bazaar","Empress Market","Saddar"]},
+
+{id:"film",name:"Filmein",en:"Movies",words:[
+"Maula Jatt","Jawan","Pathaan","3 Idiots","Dangal","Sholay","DDLJ","Kabhi Khushi Kabhie Gham","Bajrangi Bhaijaan","PK","Sultan","Dhoom","Don","Krrish","Lagaan","Taare Zameen Par","Chhichhore","Gully Boy","Padmaavat","Bahubali","RRR","KGF","Pushpa","Waar","Bol","Khuda Ke Liye","Teefa in Trouble","Punjab Nahi Jaungi","Jawani Phir Nahi Ani","Actor in Law","Na Maloom Afraad","Parwaaz Hai Junoon","London Nahi Jaunga","Bin Roye","Ho Mann Jahaan","Zindagi Tamasha","Sultanat","Golmaal","Welcome","Hera Pheri","Munna Bhai","Chak De India"]},
+
+{id:"drama",name:"Dramay",en:"TV dramas",words:[
+"Humsafar","Zindagi Gulzar Hai","Mere Paas Tum Ho","Pyare Afzal","Dhoop Kinare","Tanhaiyan","Alpha Bravo Charlie","Ainak Wala Jin","Uncle Sargam","Khuda Aur Mohabbat","Ehd e Wafa","Suno Chanda","Dastaan","Diyar e Dil","Yakeen Ka Safar","Ranjha Ranjha Kardi","Bulbulay","Quddusi Sahab Ki Bewa","Fifty Fifty","Tamasha","Jeeto Pakistan","Parizaad","Tere Bin","Kabhi Main Kabhi Tum","Ishq e Laa","Sang e Mar Mar","Udaari","Cheekh","Ruswai","Sinf e Aahan","Aangan","Mann Mayal"]},
+
+{id:"cheez",name:"Roz Marra ki Cheezain",en:"Everyday things",words:[
+"Chai ka cup","Mobile","Charger","Chaabi","Chappal","Juta","Ghari","Chashma","Kangi","Toothbrush","Sabun","Towel","Takya","Chaadar","Pankha","AC","Fridge","Rickshaw","Motor bike","Bus","Train","Jahaaz","Cycle","Chatri","Kitaab","Pencil","Rubber","Bag","Wallet","Paisa","ATM card","Qainchi","Kursi","Mez","Darwaza","Khirki","Seerhi","Bulb","Matchbox","Lighter","Balti","Mug","Jharoo","Pocha","Surahi","Thermos","Press","Silai machine","Tasbeeh","Prayer mat","Topi","Lota"]},
+
+{id:"shadi",name:"Pakistani Shadi",en:"Wedding",words:[
+"Mehndi","Mayun","Baraat","Walima","Nikah","Dulha","Dulhan","Rukhsati","Joota Chupai","Dholki","Qawwali","Salami","Rishta Aunty","Sehra","Lehnga","Sherwani","Haar","Stage","Photographer","Buffet","Band Baja","Ghodi","Doodh Pilai","Mooh Dikhai","Mangni","Gift table","Dulhan ki entry","Dance performance","Wedding card","Caterer","Marquee","Beauty parlour","Nikah nama","Qazi","Phool","Video camera","Jaimala","Chauthi"]},
+
+{id:"khel",name:"Khel",en:"Games and sports",words:[
+"Cricket","Hockey","Football","Squash","Kabaddi","Badminton","Table Tennis","Volleyball","Boxing","Kushti","Polo","Snooker","Javelin","Swimming","Marathon","Chess","Ludo","Carrom","Patang Bazi","Gilli Danda","Pitthu Garam","Baraf Pani","Chupan Chupai","Kho Kho","Rassa Kashi","Gully Cricket","Tent Pegging","Camel Racing","Taash","Cycling","Running race","Tug of war","Shooting","Archery","Weight lifting","Karate"]},
+
+{id:"pesha",name:"Peshay",en:"Jobs",words:[
+"Doctor","Engineer","Teacher","Police","Fauji","Vakeel","Imam","Nai","Darzi","Mistri","Plumber","Electrician","Driver","Conductor","Dukandar","Kasai","Nanbai","Chaiwala","Rickshaw driver","Chowkidar","Mali","Postman","Journalist","Anchor","Actor","Singer","Cricketer","Pilot","Air hostess","Banker","Accountant","Thela wala","Mochi","Kumhar","Lohar","Sunar","Hakeem","Compounder","Nurse","Carpenter","Painter","Welder","Barber","Washerman","Shopkeeper","Farmer"]},
+
+{id:"jaanwar",name:"Jaanwar",en:"Animals",words:[
+"Bakri","Gaye","Bhains","Oont","Ghora","Gadha","Kutta","Billi","Sher","Cheeta","Haathi","Bandar","Chuha","Khargosh","Bheriya","Lomri","Magarmach","Saanp","Chipkali","Kachwa","Machli","Kabootar","Murghi","Murgha","Bater","Tota","Mor","Cheel","Ulloo","Chamgadar","Shaheen","Markhor","Bhalu","Hiran","Gainda","Zebra","Jiraf","Bichoo","Makkhi","Machhar","Cheenti","Titli","Mendak","Jugnu","Gilheri","Neola"]}
+];
+
+var MODES={
+  classic:{n:"Classic",d:"Imposter ko kuch nahi milta. Sirf “IMPOSTER”."},
+  easy:{n:"Asaan",d:"Imposter ko category ka hint milta hai. Naye logon ke liye."},
+  jasoos:{n:"Jasoos",d:"Imposter ko milta jalta doosra lafz milta hai — usay khud pata nahi ke woh imposter hai."}
+};
+var DEFAULT_NAMES=["Hassan","Ali","Fatima","Bilal","Ayesha","Usman","Zara","Hamza","Sana","Ahmed","Maryam","Saad"];
+
+/* ---------- tiny DOM helper ---------- */
+function el(tag,attrs,kids){
+  var n=document.createElement(tag),k;
+  if(attrs)for(k in attrs){
+    if(attrs[k]==null||attrs[k]===false)continue;
+    if(k==="class")n.className=attrs[k];
+    else if(k==="text")n.textContent=attrs[k];
+    else if(k.slice(0,2)==="on")n.addEventListener(k.slice(2),attrs[k]);
+    else n.setAttribute(k,attrs[k]);
+  }
+  if(kids!=null)(Array.isArray(kids)?kids:[kids]).forEach(function(c){
+    if(c==null||c===false)return;
+    n.appendChild(typeof c==="string"||typeof c==="number"?document.createTextNode(String(c)):c);
+  });
+  return n;
+}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function norm(s){return String(s).toLowerCase().replace(/[^a-z0-9]/g,"");}
+
+/* ---------- state ---------- */
+var S;
+function freshState(){
+  return{
+    screen:"setup",
+    players:[{name:"Hassan",score:0},{name:"Ali",score:0},{name:"Ayesha",score:0},{name:"Bilal",score:0}],
+    cats:["pak","ind","khana","cheez"],
+    imposters:1,
+    mode:"classic",
+    timer:120,
+    lastChance:true,
+    round:0,
+    word:"",impWord:"",catName:"",catEn:"",
+    impIdx:[],dealIdx:0,flipped:false,
+    startIdx:0,votedOut:null,outcome:null,awarded:false,guess:"",guessWrong:false,
+    tLeft:0,tOn:false,err:""
+  };
+}
+var PREF="imposterkaun.prefs.v1";
+function loadPrefs(){
+  try{
+    var raw=localStorage.getItem(PREF); if(!raw)return;
+    var p=JSON.parse(raw);
+    if(Array.isArray(p.players)&&p.players.length>=3)
+      S.players=p.players.slice(0,12).map(function(n){return{name:String(n).slice(0,18),score:0}});
+    if(Array.isArray(p.cats)&&p.cats.length)S.cats=p.cats.filter(function(c){return CATS.some(function(x){return x.id===c});});
+    if(MODES[p.mode])S.mode=p.mode;
+    if(p.imposters===1||p.imposters===2)S.imposters=p.imposters;
+    if([0,60,120,180].indexOf(p.timer)>-1)S.timer=p.timer;
+    if(typeof p.lastChance==="boolean")S.lastChance=p.lastChance;
+  }catch(e){}
+}
+function savePrefs(){
+  try{
+    localStorage.setItem(PREF,JSON.stringify({
+      players:S.players.map(function(p){return p.name}),
+      cats:S.cats,mode:S.mode,imposters:S.imposters,timer:S.timer,lastChance:S.lastChance
+    }));
+  }catch(e){}
+}
+
+/* ---------- round flow ---------- */
+function startRound(){
+  var ids=S.cats.length?S.cats:CATS.map(function(c){return c.id});
+  var pick=ids[Math.floor(Math.random()*ids.length)];
+  var cat=CATS.filter(function(c){return c.id===pick})[0]||CATS[0];
+  var ws=shuffle(cat.words.slice());
+  S.catName=cat.name;S.catEn=cat.en;
+  S.word=ws[0];
+  S.impWord=S.mode==="jasoos"?ws[1]:"";
+  var n=S.players.length;
+  var nImp=Math.min(S.imposters,Math.max(1,n-2));
+  S.impIdx=shuffle(S.players.map(function(_,i){return i})).slice(0,nImp);
+  S.dealIdx=0;S.flipped=false;S.votedOut=null;S.outcome=null;S.awarded=false;
+  S.guess="";S.guessWrong=false;S.err="";
+  S.startIdx=Math.floor(Math.random()*n);
+  S.round++;
+  S.tLeft=S.timer;S.tOn=false;
+  S.screen="deal";
+}
+function resolveVote(idx){
+  S.votedOut=idx;
+  if(idx===null)S.outcome="imposter";
+  else if(S.impIdx.indexOf(idx)>-1)S.outcome=S.lastChance?"guess":"crew";
+  else S.outcome="imposter";
+  if(S.outcome!=="guess")award();
+  S.screen="reveal";
+}
+function award(){
+  if(S.awarded)return;S.awarded=true;
+  if(S.outcome==="crew"){
+    S.players.forEach(function(p,i){if(S.impIdx.indexOf(i)===-1)p.score+=1;});
+  }else if(S.outcome==="imposter"){
+    S.impIdx.forEach(function(i){S.players[i].score+=3;});
+  }else if(S.outcome==="steal"){
+    S.impIdx.forEach(function(i){S.players[i].score+=2;});
+  }
+}
+function impNames(){return S.impIdx.map(function(i){return S.players[i].name}).join(", ");}
+
+/* ---------- timer ---------- */
+var tick=null;
+function stopTick(){if(tick){clearInterval(tick);tick=null;}}
+function runTick(){
+  stopTick();
+  tick=setInterval(function(){
+    if(!S.tOn){stopTick();return;}
+    S.tLeft--;
+    if(S.tLeft<=0){S.tLeft=0;S.tOn=false;stopTick();render();return;}
+    var c=document.getElementById("clock");
+    if(c){c.textContent=mmss(S.tLeft);c.className="clock"+(S.tLeft<=15?" low":"");}
+    else{stopTick();}
+  },1000);
+}
+function mmss(s){var m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r;}
+
+/* ---------- screens ---------- */
+function hdr(){
+  return el("header",null,[
+    el("p",{class:"urdu",text:"امپوسٹر کون؟"}),
+    el("h1",{text:"Imposter Kaun?"}),
+    el("p",{class:"tag",text:"Aik phone, aik raaz, aik jhoota."})
+  ]);
+}
+
+function setupScreen(){
+  var box=el("div",{class:"stack"});
+  box.appendChild(hdr());
+
+  /* players */
+  var pc=el("div",{class:"card"});
+  pc.appendChild(el("h3",{text:"Khelne Walay · "+S.players.length+"/12"}));
+  var list=el("div",{class:"plist"});
+  S.players.forEach(function(p,i){
+    list.appendChild(el("div",{class:"pitem"},[
+      el("span",{class:"n",text:p.name}),
+      p.score?el("span",{class:"sc",text:String(p.score)}):null,
+      el("button",{class:"x","aria-label":"Hatao "+p.name,onclick:function(){
+        S.players.splice(i,1);savePrefs();render();
+      }},"×")
+    ]));
+  });
+  pc.appendChild(list);
+  var inp=el("input",{type:"text",id:"newp",maxlength:"18",placeholder:"Naam likho…","aria-label":"Naya khelne wala"});
+  function add(){
+    var v=inp.value.trim();
+    if(!v){
+      var used=S.players.map(function(p){return p.name});
+      var free=DEFAULT_NAMES.filter(function(n){return used.indexOf(n)===-1});
+      if(!free.length)return;
+      v=free[0];
+    }
+    if(S.players.length>=12)return;
+    S.players.push({name:v.slice(0,18),score:0});
+    inp.value="";savePrefs();render();
+    var f=document.getElementById("newp");if(f)f.focus();
+  }
+  inp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();add();}});
+  pc.appendChild(el("div",{class:"row"},[
+    el("div",{style:"flex:1;min-width:150px"},inp),
+    el("button",{class:"btn sm alt",style:"width:auto;padding:13px 20px",onclick:add,text:"Add"})
+  ]));
+  box.appendChild(pc);
+
+  /* categories */
+  var cc=el("div",{class:"card"});
+  cc.appendChild(el("h3",{text:"Categories · "+S.cats.length+" chuni"}));
+  var chips=el("div",{class:"row"});
+  CATS.forEach(function(c){
+    var on=S.cats.indexOf(c.id)>-1;
+    chips.appendChild(el("button",{class:"chip","aria-pressed":on?"true":"false",onclick:function(){
+      var i=S.cats.indexOf(c.id);
+      if(i>-1)S.cats.splice(i,1);else S.cats.push(c.id);
+      savePrefs();render();
+    }},[c.name,el("small",{text:c.en})]));
+  });
+  cc.appendChild(chips);
+  cc.appendChild(el("div",{class:"row",style:"margin-top:12px"},[
+    el("button",{class:"btn sm ghost",style:"width:auto",onclick:function(){S.cats=CATS.map(function(c){return c.id});savePrefs();render();},text:"Sab chuno"}),
+    el("button",{class:"btn sm ghost",style:"width:auto",onclick:function(){S.cats=[];savePrefs();render();},text:"Sab hatao"})
+  ]));
+  box.appendChild(cc);
+
+  /* mode */
+  var mc=el("div",{class:"card"});
+  mc.appendChild(el("h3",{text:"Mode"}));
+  var seg=el("div",{class:"seg"});
+  Object.keys(MODES).forEach(function(k){
+    seg.appendChild(el("button",{"aria-pressed":S.mode===k?"true":"false",onclick:function(){S.mode=k;savePrefs();render();},text:MODES[k].n}));
+  });
+  mc.appendChild(seg);
+  mc.appendChild(el("p",{class:"sub",style:"margin-top:10px",text:MODES[S.mode].d}));
+  box.appendChild(mc);
+
+  /* imposters + timer + last chance */
+  var oc=el("div",{class:"card"});
+  oc.appendChild(el("h3",{text:"Settings"}));
+  oc.appendChild(el("p",{class:"sub",style:"margin-bottom:6px",text:"Kitne imposter"}));
+  var si=el("div",{class:"seg"});
+  [1,2].forEach(function(k){
+    var dis=k===2&&S.players.length<6;
+    si.appendChild(el("button",{"aria-pressed":S.imposters===k?"true":"false",disabled:dis?"":null,
+      style:dis?"opacity:.4":null,
+      onclick:function(){if(dis)return;S.imposters=k;savePrefs();render();},
+      text:k===1?"1 imposter":"2 imposter"+(dis?" (6+ log)":"")}));
+  });
+  oc.appendChild(si);
+  oc.appendChild(el("p",{class:"sub",style:"margin:14px 0 6px",text:"Bahes ka timer"}));
+  var st=el("div",{class:"seg"});
+  [[0,"Off"],[60,"1 min"],[120,"2 min"],[180,"3 min"]].forEach(function(o){
+    st.appendChild(el("button",{"aria-pressed":S.timer===o[0]?"true":"false",onclick:function(){S.timer=o[0];savePrefs();render();},text:o[1]}));
+  });
+  oc.appendChild(st);
+  oc.appendChild(el("button",{class:"btn ghost",style:"margin-top:14px;text-align:left",
+    "aria-pressed":S.lastChance?"true":"false",
+    onclick:function(){S.lastChance=!S.lastChance;savePrefs();render();}},
+    [(S.lastChance?"✓ ":"✕ ")+"Imposter ko aakhri mauqa",
+     el("small",{style:"display:block;font-weight:500;font-size:12px;opacity:.7",text:"Pakra jaye to lafz guess kar ke bach sakta hai"})]));
+  box.appendChild(oc);
+
+  /* start */
+  var ok=S.players.length>=3&&S.cats.length>0;
+  if(!ok){
+    box.appendChild(el("p",{class:"err",text:S.players.length<3?"Kam az kam 3 khelne walay chahiye.":"Aik category to chuno."}));
+  }
+  box.appendChild(el("button",{class:"btn",disabled:ok?null:"",onclick:function(){if(ok){savePrefs();startRound();render();}},
+    text:S.round?"Agla Round":"Khel Shuru Karo"}));
+  if(S.round)box.appendChild(el("button",{class:"btn ghost",onclick:function(){var ps=S.players.map(function(p){return p.name});S=freshState();S.players=ps.map(function(n){return{name:n,score:0}});loadPrefs();S.players=ps.map(function(n){return{name:n,score:0}});render();},text:"Score reset karo"}));
+
+  box.appendChild(el("p",{class:"foot",text:"Phone aik haath se doosre haath — har banda apna lafz chupa ke dekhta hai."}));
+  return box;
+}
+
+function dealScreen(){
+  var box=el("div",{class:"stack"});
+  var p=S.players[S.dealIdx];
+  var isImp=S.impIdx.indexOf(S.dealIdx)>-1;
+  box.appendChild(el("div",null,[
+    el("h2",{text:"Phone do: "+p.name}),
+    el("p",{class:"sub",text:"Round "+S.round+" · "+(S.dealIdx+1)+" / "+S.players.length+" · Koi aur na dekhe"})
+  ]));
+
+  var back;
+  if(S.mode==="jasoos"){
+    back=el("div",{class:"face back"},[
+      el("p",{class:"lbl",text:"Tumhara lafz"}),
+      el("p",{class:"word",text:isImp?S.impWord:S.word}),
+      el("p",{class:"sub",style:"color:#5a4a2e",text:S.catName})
+    ]);
+  }else if(isImp){
+    back=el("div",{class:"face back imp"},[
+      el("p",{class:"lbl",text:"Tum ho"}),
+      el("p",{class:"impword",text:"IMPOSTER"}),
+      el("p",{style:"font-weight:600;font-size:14px;opacity:.92",
+        text:S.mode==="easy"?"Hint — category: "+S.catName:"Sunke andaza lagao. Pakre na jao."})
+    ]);
+  }else{
+    back=el("div",{class:"face back"},[
+      el("p",{class:"lbl",text:"Tumhara lafz"}),
+      el("p",{class:"word",text:S.word}),
+      el("p",{class:"sub",style:"color:#5a4a2e",text:S.catName})
+    ]);
+  }
+
+  var flip=el("div",{class:"flip"+(S.flipped?" on":"")},
+    el("div",{class:"flip-in"},[
+      el("div",{class:"face front"},[
+        el("div",{class:"seal",text:"RAAZ"}),
+        el("p",{class:"hint",text:"Tap karo"})
+      ]),
+      back
+    ])
+  );
+  var btn=el("button",{class:"btn",onclick:function(){
+    if(!S.flipped){S.flipped=true;render();return;}
+    S.flipped=false;
+    if(S.dealIdx+1>=S.players.length){S.screen="clues";S.tLeft=S.timer;S.tOn=false;}
+    else S.dealIdx++;
+    render();
+  },text:S.flipped?"Chupa do, aage barhao":"Lafz dekho"});
+
+  var tapper=el("button",{style:"display:block;width:100%;padding:0;border-radius:22px","aria-label":S.flipped?"Card chupao":"Card kholo",onclick:function(){
+    if(!S.flipped){S.flipped=true;render();}
+  }},flip);
+
+  box.appendChild(tapper);
+  box.appendChild(btn);
+  return box;
+}
+
+function cluesScreen(){
+  var box=el("div",{class:"stack"});
+  box.appendChild(el("div",null,[
+    el("h2",{text:"Baari baari ishara do"}),
+    el("p",{class:"sub",text:"Aik lafz ka clue — apna lafz bolna mana hai. Imposter sun ke bluff karega."})
+  ]));
+
+  var ord=el("ol",{class:"ord"});
+  for(var k=0;k<S.players.length;k++){
+    var i=(S.startIdx+k)%S.players.length;
+    ord.appendChild(el("li",null,[
+      el("span",{class:"num",text:String(k+1)}),
+      el("span",{text:S.players[i].name}),
+      k===0?el("span",{style:"margin-left:auto;font-size:12px;font-weight:700;letter-spacing:.06em",text:"SHURU"}):null
+    ]));
+  }
+  box.appendChild(el("div",{class:"card"},[el("h3",{text:"Clue ki tarteeb"}),ord]));
+
+  if(S.timer){
+    var c=el("div",{class:"card"},[
+      el("h3",{text:"Bahes ka waqt"}),
+      el("p",{class:"clock"+(S.tLeft<=15&&S.tLeft>0?" low":""),id:"clock",text:mmss(S.tLeft)}),
+      el("div",{class:"row",style:"margin-top:12px"},[
+        el("button",{class:"btn sm ghost",style:"flex:1",onclick:function(){
+          if(S.tLeft<=0)S.tLeft=S.timer;
+          S.tOn=!S.tOn;render();
+        },text:S.tOn?"Rok do":(S.tLeft<=0?"Phir se":"Shuru karo")}),
+        el("button",{class:"btn sm ghost",style:"flex:1",onclick:function(){S.tOn=false;S.tLeft=S.timer;render();},text:"Reset"})
+      ]),
+      S.tLeft===0&&!S.tOn?el("p",{class:"err",style:"margin-top:10px",text:"Waqt khatam — ab vote karo."}):null
+    ]);
+    box.appendChild(c);
+  }
+
+  box.appendChild(el("button",{class:"btn",onclick:function(){S.tOn=false;stopTick();S.screen="vote";render();},text:"Vote Karo"}));
+  box.appendChild(el("button",{class:"btn ghost",onclick:function(){S.tOn=false;stopTick();S.dealIdx=0;S.flipped=false;S.screen="deal";render();},text:"Lafz phir se dikhao"}));
+  return box;
+}
+
+function voteScreen(){
+  var box=el("div",{class:"stack"});
+  box.appendChild(el("div",null,[
+    el("h2",{text:"Imposter kaun hai?"}),
+    el("p",{class:"sub",text:"Sab mil ke faisla karo, phir us ka naam dabao."})
+  ]));
+  var g=el("div",{class:"grid2"});
+  S.players.forEach(function(p,i){
+    g.appendChild(el("button",{class:"vbtn","aria-pressed":S.votedOut===i?"true":"false",
+      onclick:function(){resolveVote(i);render();}},p.name));
+  });
+  box.appendChild(g);
+  box.appendChild(el("button",{class:"btn ghost",onclick:function(){resolveVote(null);render();},text:"Kisi pe ittefaq nahi"}));
+  box.appendChild(el("button",{class:"btn ghost",onclick:function(){S.screen="clues";render();},text:"Wapas"}));
+  return box;
+}
+
+function revealScreen(){
+  var box=el("div",{class:"stack"});
+
+  if(S.outcome==="guess"){
+    box.appendChild(el("div",null,[
+      el("h2",{text:"Pakra gaya!"}),
+      el("p",{class:"sub",text:S.players[S.votedOut].name+" waqai imposter tha. Ab aakhri mauqa — lafz guess karo to jeet tumhari."})
+    ]));
+    var gi=el("input",{type:"text",id:"guess",placeholder:"Lafz likho…","aria-label":"Imposter ka guess"});
+    function sub(){
+      var v=gi.value.trim();
+      if(!v){S.err="Kuch to likho.";render();return;}
+      if(norm(v)===norm(S.word)){S.outcome="steal";}
+      else{S.outcome="crew";S.guessWrong=true;S.guess=v;}
+      award();render();
+    }
+    gi.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();sub();}});
+    box.appendChild(el("div",{class:"card"},[el("h3",{text:"Imposter ka guess"}),gi,
+      S.err?el("p",{class:"err",style:"margin-top:8px",text:S.err}):null]));
+    box.appendChild(el("button",{class:"btn",onclick:sub,text:"Guess Bhejo"}));
+    box.appendChild(el("button",{class:"btn ghost",onclick:function(){S.outcome="crew";award();render();},text:"Guess nahi karna — chhoro"}));
+    return box;
+  }
+
+  var crewWon=S.outcome==="crew";
+  var v=el("div",{class:"verdict "+(crewWon?"crew":"imp")});
+  v.appendChild(el("p",{class:"big",text:crewWon?"Crew Jeet Gaya":"Imposter Jeet Gaya"}));
+  var line;
+  if(S.outcome==="crew"&&S.guessWrong)line="Imposter pakra gaya aur guess bhi ghalat: “"+S.guess+"”.";
+  else if(S.outcome==="crew")line="Imposter pakra gaya.";
+  else if(S.outcome==="steal")line="Pakra gaya magar lafz theek guess kar ke bach gaya.";
+  else if(S.votedOut===null)line="Kisi ko bahar nahi nikala — imposter saaf bach gaya.";
+  else line=S.players[S.votedOut].name+" begunah tha. Ghalat banda bahar.";
+  v.appendChild(el("p",{style:"font-size:15px",text:line}));
+  box.appendChild(v);
+
+  var d=el("div",{class:"card"});
+  d.appendChild(el("h3",{text:"Round "+S.round+" ka raaz"}));
+  d.appendChild(el("div",{class:"kv"},[el("span",{text:"Asli lafz"}),el("b",{text:S.word})]));
+  d.appendChild(el("div",{class:"kv"},[el("span",{text:"Category"}),el("b",{text:S.catName})]));
+  if(S.mode==="jasoos")d.appendChild(el("div",{class:"kv"},[el("span",{text:"Imposter ka lafz"}),el("b",{text:S.impWord})]));
+  d.appendChild(el("div",{class:"kv"},[el("span",{text:S.impIdx.length>1?"Imposter thay":"Imposter tha"}),el("b",{text:impNames()})]));
+  box.appendChild(d);
+
+  var sc=el("div",{class:"card"});
+  sc.appendChild(el("h3",{text:"Score"}));
+  var sl=el("div",{class:"plist",style:"margin:0"});
+  S.players.map(function(p,i){return{p:p,i:i}})
+    .sort(function(a,b){return b.p.score-a.p.score})
+    .forEach(function(o){
+      sl.appendChild(el("div",{class:"pitem"},[
+        el("span",{class:"n",text:o.p.name}),
+        el("span",{class:"pill"+(S.impIdx.indexOf(o.i)>-1?"":" crewp"),text:S.impIdx.indexOf(o.i)>-1?"Imposter":"Crew"}),
+        el("span",{class:"sc",style:"min-width:30px;text-align:right",text:String(o.p.score)})
+      ]));
+    });
+  sc.appendChild(sl);
+  sc.appendChild(el("p",{class:"sub",style:"margin-top:10px",text:"Crew jeet: har crew member +1 · Imposter jeet: +3 · Guess se bacha: +2"}));
+  box.appendChild(sc);
+
+  box.appendChild(el("button",{class:"btn",onclick:function(){startRound();render();},text:"Agla Round"}));
+  box.appendChild(el("button",{class:"btn ghost",onclick:function(){S.screen="setup";render();},text:"Settings / Khelne Walay"}));
+  return box;
+}
+
+/* ---------- render ---------- */
+function render(){
+  var app=document.getElementById("app");
+  app.textContent="";
+  var v;
+  if(S.screen==="deal")v=dealScreen();
+  else if(S.screen==="clues")v=cluesScreen();
+  else if(S.screen==="vote")v=voteScreen();
+  else if(S.screen==="reveal")v=revealScreen();
+  else v=setupScreen();
+  app.appendChild(v);
+  if(S.screen!=="clues"){S.tOn=false;stopTick();}
+  else if(S.tOn)runTick();
+}
+
+/* ---------- boot (keeps the game across a republish) ---------- */
+function start(saved){
+  S=freshState();
+  loadPrefs();
+  if(saved&&saved.screen&&Array.isArray(saved.players)&&saved.players.length){
+    try{
+      var f=freshState(),kk;
+      for(kk in f)if(saved[kk]!==undefined)f[kk]=saved[kk];
+      f.tOn=false;S.err="";
+      S=f;
+    }catch(e){}
+  }
+  render();
+  if(window.claude&&window.claude.hot&&window.claude.hot.snapshot){
+    window.claude.hot.snapshot(function(){return JSON.parse(JSON.stringify(S));});
+  }
+}
+if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);
+else start((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
+</script>
+</body>
+</html>
