@@ -1,6 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import "./styles.css";
 import { startTableSorting } from "./sortTables.js";
 import { api, AuthProvider, ToastProvider, useAuth } from "./lib.jsx";
@@ -114,6 +114,7 @@ function Shell() {
       <div className="main">
         <header className="topbar">
           <button className="icon-btn menu" onClick={() => setOpen((o) => !o)} aria-label="Menu">☰</button>
+          <BackButton />
           <GlobalSearch />
           <div className="spacer" />
           {install.canInstall && <button className="btn sm install-btn" onClick={install.install}>⬇ Install app</button>}
@@ -171,3 +172,16 @@ startTableSorting();
 createRoot(document.getElementById("root")).render(
   <BrowserRouter><ToastProvider><AuthProvider><Shell /></AuthProvider></ToastProvider></BrowserRouter>,
 );
+
+// ← Back on every page except Home: the previous screen if we came from inside the app, else one level up
+// (/invoices/12/edit → /invoices/12 → /invoices → Home), so a link opened from WhatsApp still has a way back.
+function BackButton() {
+  const loc = useLocation(), nav = useNavigate();
+  if (loc.pathname === "/") return null;
+  const up = () => {
+    if (loc.key !== "default" && window.history.length > 1) return nav(-1);
+    const parts = loc.pathname.split("/").filter(Boolean);
+    nav(parts.length > 1 ? "/" + parts.slice(0, -1).join("/") : "/");
+  };
+  return <button type="button" className="btn ghost back-btn" onClick={up} title="Back" aria-label="Back">←<span className="back-text"> Back</span></button>;
+}
