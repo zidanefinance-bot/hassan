@@ -214,7 +214,13 @@ export default function DocumentView({ kind }) {
           </PageHead>
           {d.credit_status?.over && <div className="form-error no-print">Over credit limit: customer owes {money(d.credit_status.owed)}, limit {money(d.credit_status.limit)}. Only a director can issue this invoice.</div>}
           <p className="muted links">
-            {d.job && <>Job <Link to={`/jobs/${d.job.id}`}>{d.job.number}</Link>{d.job.customer_po_number && !["po", "bill", "vendor_credit"].includes(kind) ? ` (PO ${d.job.customer_po_number})` : ""}. </>}
+            {(() => {
+              // a PO / bill bought for several Jobs: name every Job, not just the document's own
+              const more = [...new Map((d.lines || []).filter((l) => l.job_id && l.job_number && l.job_id !== d.job?.id).map((l) => [l.job_id, l.job_number])).entries()];
+              if (!d.job && !more.length) return null;
+              const all = [...(d.job ? [[d.job.id, d.job.number]] : []), ...more];
+              return <>{all.length > 1 ? "Jobs" : "Job"} {all.map(([jid, n], i) => <React.Fragment key={jid}>{i > 0 && ", "}<Link to={`/jobs/${jid}`}>{n}</Link></React.Fragment>)}{d.job?.customer_po_number && !["po", "bill", "vendor_credit"].includes(kind) ? ` (PO ${d.job.customer_po_number})` : ""}. </>;
+            })()}
             {d.related?.length > 0 && <>Same Job: {d.related.map((r, i) => <React.Fragment key={r.id}>{i > 0 && ", "}<Link to={`/${KIND[r.kind].path}/${r.id}`}>{r.number}</Link> <span className="small">({label(r.status)})</span></React.Fragment>)}. </>}
             {d.source && <>Created from <Link to={`/${KIND[d.source.kind].path}/${d.source.id}`}>{d.source.number}</Link>. </>}
             {d.children.map((c) => <span key={c.id}>Converted to <Link to={`/${KIND[c.kind].path}/${c.id}`}>{c.number}</Link>. </span>)}

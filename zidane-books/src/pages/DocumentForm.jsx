@@ -28,6 +28,7 @@ export default function DocumentForm({ kind }) {
   const isPurchase = ["po", "bill"].includes(kind);
   // a vendor credit names the Job too, so goods sent back show up as to buy again on that Job
   const forJob = isPurchase || kind === "vendor_credit";
+  const docWord = kind === "po" ? "PO" : kind === "vendor_credit" ? "credit" : "bill";
   const isCredit = ["credit_note", "vendor_credit"].includes(kind);
   const jobs = useLoad(forJob ? "/jobs?scope=active" : null);
   const contacts = useLoad(`/contacts?type=${K.contact}`);
@@ -295,7 +296,7 @@ export default function DocumentForm({ kind }) {
                     {!l.item_id && <input className="mt" placeholder="Description" value={l.description || ""} onChange={(e) => setLine(i, { description: e.target.value })} />}
                     {forJob && (jobs.data || []).length > 0 && (
                       <select className="mt line-job" value={l.job_id || ""} onChange={(e) => setLine(i, { job_id: e.target.value })} aria-label="Job for this line">
-                        <option value="">{doc.job_id ? `For the bill's Job` : "For stock (no Job)"}</option>
+                        <option value="">{doc.job_id ? `For this ${docWord}'s Job` : "For stock (no Job)"}</option>
                         {(jobs.data || []).filter((j) => String(j.id) !== String(doc.job_id)).map((j) => <option key={j.id} value={j.id}>For {j.number} · {j.customer_name}{j.customer_po_number ? ` · PO ${j.customer_po_number}` : ""}</option>)}
                       </select>
                     )}
@@ -323,7 +324,7 @@ export default function DocumentForm({ kind }) {
           {isPurchase && (jobs.data || []).length > 0 && <button type="button" className="btn" onClick={() => matchToJobs().catch((x) => toast(x.message, "err"))}>Match lines to Jobs</button>}
           {isPurchase && (jobs.data || []).length > 0 && (
             <select className="inline" value="" onChange={(e) => addJobItems(e.target.value).catch((x) => toast(x.message, "err"))} aria-label="Add a Job's items">
-              <option value="">+ Add another Job's items to this bill…</option>
+              <option value="">+ Add another Job's items to this {docWord}…</option>
               {(jobs.data || []).map((j) => <option key={j.id} value={j.id}>{j.number} · {j.customer_name}{j.customer_po_number ? ` · PO ${j.customer_po_number}` : ""}</option>)}
             </select>
           )}
