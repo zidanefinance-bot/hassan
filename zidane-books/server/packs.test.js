@@ -97,3 +97,24 @@ test("Atta 15kg on the customer's PO, bought as 10kg bags + 50kg sacks repacked:
   assert.equal(db.prepare("SELECT stock_qty FROM items WHERE id = ?").get(atta).stock_qty, 4110, "274 × 15 kg in stock");
   assert.ok(!J.procurementList(db).some((x) => x.item_id === atta), "nothing left to buy");
 });
+
+test("live data fix: Super Fine Atta 15kg becomes a pack of Super Fine Atta (kg) with 10kg / 5kg / 50kg packs; JOB counts them", async () => {
+  const { runDataFixes } = await import("./datafix.js");
+  const { db, cust, sup } = setup();
+  db.prepare("DELETE FROM items WHERE id IN (67, 70)").run();
+  db.prepare("INSERT INTO items (id, name, unit, category, stock_qty, purchase_rate, track_stock) VALUES (67, 'Super Fine Atta 15kg', 'bag', 'Atta', 0, 2380, 1), (70, 'Super Fine Aata 15Kg', 'pc', null, 0, 0, 1)").run();
+  B.setSetting(db, "dataFixes", { sugar2026: true, daals2026: true });
+  const job = J.createJob(db, 1, { customer_id: cust, items: [{ item_id: 67, qty: 274, sale_rate: 2625 }] });
+  const jobId = job.id ?? job;
+  runDataFixes(db, { log() {}, error(m, e) { throw new Error(`${m} ${e}`); } });
+  const by = (name) => db.prepare("SELECT * FROM items WHERE name = ? AND active = 1").get(name);
+  const base = by("Super Fine Atta");
+  assert.equal(base.unit, "kg");
+  assert.equal(base.purchase_rate, 158.67);
+  for (const [n, size] of [["Super Fine Atta 15kg", 15], ["Super Fine Atta 10kg", 10], ["Super Fine Atta 5kg", 5], ["Super Fine Atta 50kg bori", 50]]) assert.deepEqual([by(n).pack_of, by(n).pack_size], [base.id, size], n);
+  assert.equal(db.prepare("SELECT active FROM items WHERE id = 70").get().active, 0, "duplicate merged");
+  B.saveDocument(db, 1, { kind: "bill", contact_id: sup, job_id: jobId, status: "open", lines: [{ item_id: by("Super Fine Atta 10kg").id, qty: 274, rate: 1600 }, { item_id: by("Super Fine Atta 50kg bori").id, qty: 28, rate: 8000 }] });
+  assert.equal(J.jobDetail(db, jobId, () => true).items[0].purchased_qty, 276, "4140 kg = 276 × 15kg: the 274 ordered are covered");
+  runDataFixes(db, { log() {}, error() {} });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM items WHERE name = 'Super Fine Atta'").get().n, 1, "runs once");
+});

@@ -47,5 +47,29 @@ export function runDataFixes(db, logger = console) {
     }
     done.daals2026 = true;
   }
+  // Atta: the customer orders "Super Fine Atta 15kg" but we buy 10kg bags, 5kg bags or 50kg sacks (repacked). One bulk
+  // item in kg; the 15kg, 10kg, 5kg and 50kg items are packs of it, so any of them counts toward a 15kg Job line.
+  if (!done.atta2026) {
+    const a15 = item(db, 67, "Super Fine Atta 15kg"), dup = item(db, 70, "Super Fine Aata 15Kg");
+    if (a15) {
+      try {
+        tx(db, () => {
+          const find = (name) => db.prepare("SELECT * FROM items WHERE active = 1 AND lower(trim(name)) = lower(?)").get(name);
+          const make = (name, unit, rate) => find(name)?.id ?? Number(db.prepare("INSERT INTO items (name, unit, category, purchase_rate, sale_rate, tax_rate, track_stock) VALUES (?, ?, ?, ?, 0, 0, 1)")
+            .run(name, unit, a15.category, Math.round(rate * 100) / 100).lastInsertRowid);
+          const perKg = (a15.purchase_rate || 0) / 15;
+          const base = make("Super Fine Atta", "kg", perKg);
+          if (dup) mergeItems(db, director, dup.id, a15.id, 1);
+          setPack(db, director, a15.id, { pack_of: base, pack_size: 15 });
+          for (const [name, unit, size] of [["Super Fine Atta 10kg", "bag", 10], ["Super Fine Atta 5kg", "bag", 5], ["Super Fine Atta 50kg bori", "bori", 50]]) {
+            setPack(db, director, make(name, unit, perKg * size), { pack_of: base, pack_size: size });
+          }
+          log(db, director, "data fix", "item", base, "Super Fine Atta (kg) with 15kg / 10kg / 5kg / 50kg bori packs");
+        });
+        logger.log("Data fix: Super Fine Atta packs set up");
+      } catch (e) { logger.error("Data fix (atta) failed:", e.message); }
+    }
+    done.atta2026 = true;
+  }
   setSetting(db, "dataFixes", done);
 }
