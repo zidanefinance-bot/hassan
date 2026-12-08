@@ -44,7 +44,7 @@ for n,p,i,m in pk:
  <div style="font-weight:900;font-size:56px;line-height:1;letter-spacing:-.03em">Rs {p}</div>
  <div style="font-size:21px;line-height:1.4;opacity:.85">{i}</div>
  <div style="font-size:18px;font-weight:700;opacity:.85">{m}</div></div>'''
-# removed: out["02-ration-bag-packages"] = page(1080,1350,f'''
+out["02-ration-bag-packages"] = page(1080,1350,f'''
 <div style="position:absolute;top:0;bottom:104px;left:0;right:0;padding:48px 60px 36px;display:flex;flex-direction:column;justify-content:space-between">
  <div style="display:flex;justify-content:space-between;align-items:center"><img src="{LOGO}" style="width:200px"><div style="background:#1A1A1A;color:#fff;border-radius:999px;padding:10px 22px;font-weight:800;font-size:20px;letter-spacing:.08em">RATION BAGS</div></div>
  <h1 style="font-weight:900;font-size:72px;line-height:1;letter-spacing:-.03em">Ration bag packages<br><span style="color:#C22A2F">for staff &amp; welfare drives</span></h1>
@@ -72,8 +72,8 @@ def tease(w,h,big):
  <div style="background:#D9AD63;color:#350D18;border-radius:22px;padding:22px 34px;font-weight:900;font-size:{int(32*s)}px;line-height:1.25">Reply <span style="background:#350D18;color:#F7D18E;border-radius:10px;padding:2px 14px">HAMPER</span> for early access<br><span style="font-weight:700;font-size:{int(23*s)}px">First look + early-booking price for your company</span></div>
 </div>
 <div class="foot" style="background:#2A0A13;border-top:1px solid #6A3040"><div style="display:flex;flex-direction:column;gap:4px"><div style="font-weight:800;font-size:24px">Zidane Wholesale Solutions</div><div class="sub" style="color:#E6C9CF">zidane.com.pk</div></div><div class="wa">WhatsApp 0339-2639315</div></div>''', "#350D18")
-# removed: out["03-hamper-teaser"] = tease(1080,1350,False)
-# removed: out["03b-hamper-teaser-status-9x16"] = tease(1080,1920,True)
+out["03-hamper-teaser"] = tease(1080,1350,False)
+out["03b-hamper-teaser-status-9x16"] = tease(1080,1920,True)
 
 # 4. How to order
 steps=[("Send your list","Excel, PDF or a photo of a handwritten list. Headcount and budget help."),("Get a quote","Item-wise pricing, usually within 24 hours."),("We pack","Weighed, sealed and labelled. Your branding if you want it."),("We deliver","On your date, to your office, factory or site in Karachi.")]
@@ -90,5 +90,7 @@ out["04-how-to-order"] = page(1080,1350,f'''
  <div style="display:flex;flex-direction:column;gap:16px">{st}</div>
 </div>{FOOT}''')
 
-for k,v in out.items(): pathlib.Path(k+".html").write_text(v)
+KEEP = {"01-company-intro", "04-how-to-order"}  # packages + old teaser retired
+for k,v in out.items():
+    if k in KEEP: pathlib.Path(k+".html").write_text(v)
 print(list(out))
