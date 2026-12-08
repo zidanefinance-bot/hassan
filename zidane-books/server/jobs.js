@@ -271,12 +271,19 @@ export function lineTotals(db, jobId, kind, statuses) {
     WHERE ${LINE_JOB} = ? AND d.kind = ? AND d.status IN (${ph}) GROUP BY l.item_id, l.description`).all(jobId, kind, ...statuses);
   const direct = (ji) => rows.find((r) => (ji.item_id ? r.item_id === ji.item_id : r.description === ji.description)) || { qty: 0, amount: 0 };
   if (kind !== "bill" && kind !== "po") return direct;
-  // bought in bulk (Sugar, kg) for a pack line (Sugar 2kg pack): the kg count as packs
+  // bought in bulk (Sugar, kg) for a pack line (Sugar 2kg pack): the kg count as packs. Other packs of the same goods
+  // count too: Atta 15kg on the customer's PO, bought as a 10kg bag + a 5kg bag → 274 + 274 bags = 274 × 15kg
   return (ji) => {
     const d = direct(ji), p = packOf(db, ji.item_id);
     if (!p) return d;
-    const b = rows.find((r) => r.item_id === p.base_id) || { qty: 0, amount: 0 };
-    return { qty: round2(d.qty + b.qty / p.size), amount: round2(d.amount + b.amount) };
+    let kg = 0, amount = 0;
+    for (const r of rows) {
+      if (r.item_id === ji.item_id) continue;
+      if (r.item_id === p.base_id) { kg += r.qty; amount += r.amount; continue; }
+      const o = packOf(db, r.item_id);
+      if (o && o.base_id === p.base_id) { kg += r.qty * o.size; amount += r.amount; }
+    }
+    return { qty: round2(d.qty + kg / p.size), amount: round2(d.amount + amount) };
   };
 }
 

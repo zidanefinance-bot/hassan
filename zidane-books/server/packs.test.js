@@ -79,3 +79,21 @@ test("live data fix: Sugar 1KG → Sugar (kg), the 2kg pack becomes 2 kg of it (
   runDataFixes(db, { log() {}, error() {} });
   assert.equal(get(62).stock_qty, 15);
 });
+
+test("Atta 15kg on the customer's PO, bought as 10kg bags + 50kg sacks repacked: the Job counts it bought, stock and cost follow", () => {
+  const { db, add, cust, sup } = setup();
+  const atta = add("Super Fine Atta", "kg", 0, 0), a15 = add("Super Fine Atta 15kg", "bag", 0, 0), a10 = add("Super Fine Atta 10kg", "bag", 0, 0), a5 = add("Super Fine Atta 5kg", "bag", 0, 0);
+  for (const [id, size] of [[a15, 15], [a10, 10], [a5, 5]]) PK.setPack(db, 1, id, { pack_of: atta, pack_size: size });
+  const job = J.createJob(db, 1, { customer_id: cust, items: [{ item_id: a15, qty: 274, sale_rate: 2625 }] });
+  const jobId = job.id ?? job;
+  B.saveDocument(db, 1, { kind: "bill", contact_id: sup, job_id: jobId, status: "open", lines: [{ item_id: a10, qty: 274, rate: 1600 }] });
+  let it = J.jobDetail(db, jobId, () => true).items[0];
+  assert.equal(it.purchased_qty, 182.67, "10kg bags alone: 2740 kg = 182.67 of the 15kg bags");
+  // the 5kg part bought as 50kg sacks and repacked: 1370 kg = 27.4 sacks
+  const sack = add("Super Fine Atta 50kg bori", "bori", 0, 0); PK.setPack(db, 1, sack, { pack_of: atta, pack_size: 50 });
+  B.saveDocument(db, 1, { kind: "bill", contact_id: sup, job_id: jobId, status: "open", lines: [{ item_id: sack, qty: 27.4, rate: 8000 }] });
+  it = J.jobDetail(db, jobId, () => true).items[0];
+  assert.equal(it.purchased_qty, 274, "10kg bags + 50kg sacks = the 274 × 15kg the customer ordered");
+  assert.equal(db.prepare("SELECT stock_qty FROM items WHERE id = ?").get(atta).stock_qty, 4110, "274 × 15 kg in stock");
+  assert.ok(!J.procurementList(db).some((x) => x.item_id === atta), "nothing left to buy");
+});
