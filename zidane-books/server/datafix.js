@@ -71,5 +71,22 @@ export function runDataFixes(db, logger = console) {
     }
     done.atta2026 = true;
   }
+  // Rajby's "Fine Atta" (kg) is the same atta: it becomes the bulk item, and the Super Fine Atta (kg) made above folds into it
+  if (!done.attaFine2026) {
+    const fine = item(db, 290, "Fine Atta");
+    const sf = db.prepare("SELECT * FROM items WHERE active = 1 AND name = 'Super Fine Atta' AND pack_of IS NULL").get();
+    if (fine && sf && !fine.pack_of) {
+      try {
+        tx(db, () => {
+          db.prepare("UPDATE items SET pack_of = ? WHERE pack_of = ?").run(fine.id, sf.id);
+          mergeItems(db, director, sf.id, fine.id, 1);
+          if (!(fine.purchase_rate > 0) && sf.purchase_rate > 0) db.prepare("UPDATE items SET purchase_rate = ? WHERE id = ?").run(sf.purchase_rate, fine.id);
+          log(db, director, "data fix", "item", fine.id, "Fine Atta (kg) is the bulk atta: 15kg / 10kg / 5kg / 50kg bori are packs of it");
+        });
+        logger.log("Data fix: Fine Atta is now the bulk atta");
+      } catch (e) { logger.error("Data fix (fine atta) failed:", e.message); }
+    }
+    done.attaFine2026 = true;
+  }
   setSetting(db, "dataFixes", done);
 }

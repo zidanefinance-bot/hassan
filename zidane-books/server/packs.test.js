@@ -118,3 +118,32 @@ test("live data fix: Super Fine Atta 15kg becomes a pack of Super Fine Atta (kg)
   runDataFixes(db, { log() {}, error() {} });
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM items WHERE name = 'Super Fine Atta'").get().n, 1, "runs once");
 });
+
+test("live data fix, part 2: Rajby's Fine Atta (kg) is the bulk atta; 320 × 10kg bags + 50kg sacks cover Jamiyat's 274 × 15kg and Rajby's 500 kg", async () => {
+  const { runDataFixes } = await import("./datafix.js");
+  const { db, cust, sup } = setup();
+  db.prepare("DELETE FROM items WHERE id IN (67, 70, 290)").run();
+  db.prepare("INSERT INTO items (id, name, unit, category, stock_qty, purchase_rate, track_stock) VALUES (67, 'Super Fine Atta 15kg', 'bag', 'Atta', 0, 2380, 1), (70, 'Super Fine Aata 15Kg', 'pc', null, 0, 0, 1), (290, 'Fine Atta', 'kg', null, 120, 157, 1)").run();
+  B.setSetting(db, "dataFixes", { sugar2026: true, daals2026: true });
+  // the demo data already has some atta bags in stock: they move into Fine Atta as kg
+  const demoKg = [["super fine atta 10kg", 10], ["super fine atta 5kg", 5], ["super fine atta 50kg bori", 50]].reduce((t, [n, size]) => t + size * db.prepare("SELECT COALESCE(SUM(stock_qty), 0) AS n FROM items WHERE active = 1 AND lower(name) = ?").get(n).n, 0);
+  const cust2 = Number(db.prepare("INSERT INTO contacts (type, name) VALUES ('customer', 'Second customer')").run().lastInsertRowid);
+  const jam = J.createJob(db, 1, { customer_id: cust, required_date: "2026-12-10", items: [{ item_id: 67, qty: 274, sale_rate: 2625 }] });
+  const raj = J.createJob(db, 1, { customer_id: cust2, required_date: "2026-12-12", items: [{ item_id: 290, qty: 500, sale_rate: 175 }] });
+  runDataFixes(db, { log() {}, error(m, e) { throw new Error(`${m} ${e}`); } });
+  const by = (name) => db.prepare("SELECT * FROM items WHERE name = ? AND active = 1").get(name);
+  for (const n of ["Super Fine Atta 15kg", "Super Fine Atta 10kg", "Super Fine Atta 5kg", "Super Fine Atta 50kg bori"]) assert.equal(by(n).pack_of, 290, n);
+  assert.equal(by("Super Fine Atta"), undefined, "folded into Fine Atta");
+  assert.equal(db.prepare("SELECT stock_qty FROM items WHERE id = 290").get().stock_qty, 120 + demoKg, "Fine Atta keeps its stock (+ 10kg bags already in stock, as kg)");
+  // needs in kg: 4110 for Jamiyat, 500 for Rajby
+  const mine = (n) => n.base_id === 290 && [jam.id ?? jam, raj.id ?? raj].includes(n.job_id); // the demo data has its own Jobs too
+  const needs = J.jobNeeds(db).filter(mine);
+  assert.deepEqual(needs.map((n) => n.left_base), [4110, 500]);
+  // the bill, split the way "Match lines to Jobs" does: 320 bags → 3200 kg to Jamiyat; sacks: 910 kg Jamiyat + 500 kg Rajby
+  const bag = by("Super Fine Atta 10kg").id, sack = by("Super Fine Atta 50kg bori").id;
+  B.saveDocument(db, 1, { kind: "bill", contact_id: sup, status: "open", lines: [{ item_id: bag, qty: 320, rate: 1600, job_id: jam.id ?? jam }, { item_id: sack, qty: 18.2, rate: 8000, job_id: jam.id ?? jam }, { item_id: sack, qty: 10, rate: 8000, job_id: raj.id ?? raj }] });
+  assert.equal(J.jobDetail(db, jam.id ?? jam, () => true).items[0].purchased_qty, 274);
+  assert.equal(J.jobDetail(db, raj.id ?? raj, () => true).items[0].purchased_qty, 500);
+  assert.equal(J.jobNeeds(db).filter(mine).length, 0, "nothing left to buy");
+  assert.equal(db.prepare("SELECT stock_qty FROM items WHERE id = 290").get().stock_qty, 120 + demoKg + 3200 + 1410);
+});

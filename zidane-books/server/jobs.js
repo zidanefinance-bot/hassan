@@ -265,25 +265,27 @@ function updateJobItems(db, job, input) {
 export const LINE_JOB = "COALESCE(l.job_id, d.job_id)";
 // a bill line's cost for its Job: the line before tax, plus its share of the bill's charges less discount
 export const LINE_COST = "l.amount * (1 + (d.charges - d.doc_discount) / NULLIF(d.subtotal - d.discount_total, 0))";
-export function lineTotals(db, jobId, kind, statuses) {
+export function lineTotals(db, jobId, kind, statuses, excludeDocId = 0) {
   const ph = statuses.map(() => "?").join(",");
   const rows = db.prepare(`SELECT l.item_id, l.description, SUM(l.qty) AS qty, SUM(l.amount) AS amount FROM document_lines l JOIN documents d ON d.id = l.document_id
-    WHERE ${LINE_JOB} = ? AND d.kind = ? AND d.status IN (${ph}) GROUP BY l.item_id, l.description`).all(jobId, kind, ...statuses);
+    WHERE ${LINE_JOB} = ? AND d.kind = ? AND d.status IN (${ph}) AND d.id != ? GROUP BY l.item_id, l.description`).all(jobId, kind, ...statuses, excludeDocId);
   const direct = (ji) => rows.find((r) => (ji.item_id ? r.item_id === ji.item_id : r.description === ji.description)) || { qty: 0, amount: 0 };
   if (kind !== "bill" && kind !== "po") return direct;
   // bought in bulk (Sugar, kg) for a pack line (Sugar 2kg pack): the kg count as packs. Other packs of the same goods
   // count too: Atta 15kg on the customer's PO, bought as a 10kg bag + a 5kg bag → 274 + 274 bags = 274 × 15kg
+  // A Job line in the bulk unit itself (Fine Atta, kg) counts the packs bought for it the same way (10kg bags → kg).
   return (ji) => {
-    const d = direct(ji), p = packOf(db, ji.item_id);
-    if (!p) return d;
+    const d = direct(ji);
+    if (!ji.item_id) return d;
+    const p = packOf(db, ji.item_id), baseId = p ? p.base_id : ji.item_id, size = p ? p.size : 1;
     let kg = 0, amount = 0;
     for (const r of rows) {
-      if (r.item_id === ji.item_id) continue;
-      if (r.item_id === p.base_id) { kg += r.qty; amount += r.amount; continue; }
+      if (!r.item_id || r.item_id === ji.item_id) continue;
+      if (r.item_id === baseId) { kg += r.qty; amount += r.amount; continue; }
       const o = packOf(db, r.item_id);
-      if (o && o.base_id === p.base_id) { kg += r.qty * o.size; amount += r.amount; }
+      if (o && o.base_id === baseId) { kg += r.qty * o.size; amount += r.amount; }
     }
-    return { qty: round2(d.qty + kg / p.size), amount: round2(d.amount + amount) };
+    return kg || amount ? { qty: round2(d.qty + kg / size), amount: round2(d.amount + amount) } : d;
   };
 }
 
@@ -500,13 +502,23 @@ export function jobList(db, { q = "", status = "", scope = "" } = {}) {
 
 // For splitting a supplier bill: which open Jobs still need each item, and how much (not counting the bill being
 // edited, so its own lines can be re-matched). Oldest need first.
+// What open Jobs still need bought, per line. base_id / left_base: the same need in the bulk unit (Atta 15kg × 10 left →
+// 150 kg of Fine Atta), so a bill of 10kg bags or 50kg sacks can be split over the Jobs that need that atta.
 export function jobNeeds(db, excludeDocId = 0) {
-  return db.prepare(`SELECT ji.job_id, ji.item_id, j.number, j.customer_po_number, c.name AS customer_name,
-      ji.qty - COALESCE((SELECT SUM(l.qty) FROM document_lines l JOIN documents d ON d.id = l.document_id
-        WHERE ${LINE_JOB} = ji.job_id AND l.item_id = ji.item_id AND d.kind = 'bill' AND d.status IN ('open','draft') AND d.id != ?), 0) AS left
+  const rows = db.prepare(`SELECT ji.id, ji.job_id, ji.item_id, ji.description, ji.qty, j.number, j.customer_po_number, c.name AS customer_name
     FROM job_items ji JOIN jobs j ON j.id = ji.job_id JOIN contacts c ON c.id = j.customer_id
-    WHERE ${ACTIVE} AND ji.item_id IS NOT NULL AND ji.procurement_status != 'from_stock' ORDER BY COALESCE(j.required_date, '9999'), j.id`).all(excludeDocId)
-    .filter((r) => r.left > 0.001).map((r) => ({ ...r, left: round2(r.left) }));
+    WHERE ${ACTIVE} AND ji.item_id IS NOT NULL AND ji.procurement_status != 'from_stock' ORDER BY COALESCE(j.required_date, '9999'), j.id, ji.id`).all();
+  const billed = new Map();
+  const out = [];
+  for (const r of rows) {
+    if (!billed.has(r.job_id)) billed.set(r.job_id, lineTotals(db, r.job_id, "bill", ["open", "draft"], excludeDocId));
+    const left = round2(r.qty - billed.get(r.job_id)(r).qty);
+    if (left <= 0.001) continue;
+    const p = packOf(db, r.item_id);
+    out.push({ job_id: r.job_id, item_id: r.item_id, number: r.number, customer_po_number: r.customer_po_number, customer_name: r.customer_name, left,
+      base_id: p ? p.base_id : r.item_id, left_base: round2(left * (p ? p.size : 1)) });
+  }
+  return out;
 }
 
 // What Operations must buy: open lines of active Jobs, grouped by item across Jobs (master procurement list).

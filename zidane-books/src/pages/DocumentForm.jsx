@@ -150,13 +150,16 @@ export default function DocumentForm({ kind }) {
     const left = needs.map((n) => ({ ...n }));
     let split = 0;
     const out = [];
+    // packs of the same goods meet in the bulk unit: 10kg bags of atta can fill a Job's "Atta 15kg" or "Fine Atta (kg)" line
+    const packInfo = (itemId) => { const it = items.data?.find((x) => String(x.id) === String(itemId)); return it?.pack_of ? { base: String(it.pack_of), size: Number(it.pack_size) || 1 } : { base: String(itemId), size: 1 }; };
     for (const l of doc.lines) {
       if (!l.item_id || l.job_id || !(Number(l.qty) > 0)) { out.push(l); continue; }
+      const { base, size } = packInfo(l.item_id);
       let qty = Number(l.qty);
-      for (const n of left.filter((x) => String(x.item_id) === String(l.item_id) && x.left > 0)) {
-        if (qty <= 0) break;
-        const take = Math.min(qty, n.left);
-        n.left -= take; qty -= take; split++;
+      for (const n of left.filter((x) => String(x.base_id ?? x.item_id) === base && (x.left_base ?? x.left) > 0.0005)) {
+        if (qty <= 0.0005) break;
+        const take = Math.min(qty, (n.left_base ?? n.left) / size); // in this line's own unit (bags / sacks)
+        n.left_base = (n.left_base ?? n.left) - take * size; qty -= take; split++;
         out.push({ ...l, key: Math.random(), qty: Math.round(take * 1000) / 1000, job_id: String(n.job_id) });
       }
       if (qty > 0.0005) out.push({ ...l, key: Math.random(), qty: Math.round(qty * 1000) / 1000, job_id: "" });
