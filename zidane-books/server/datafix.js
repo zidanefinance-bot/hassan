@@ -3,6 +3,7 @@
 import { getSetting, log, setSetting } from "./books.js";
 import { tx } from "./db.js";
 import { mergeItems, setPack } from "./packs.js";
+import { setItemProcurement } from "./jobs.js";
 
 const item = (db, id, name) => {
   const i = db.prepare("SELECT * FROM items WHERE id = ?").get(id);
@@ -71,7 +72,7 @@ export function runDataFixes(db, logger = console) {
     }
     done.atta2026 = true;
   }
-  // Rajby's "Fine Atta" (kg) is the same atta: it becomes the bulk item, and the Super Fine Atta (kg) made above folds into it
+  // "Fine Atta" (kg) is the same atta: it becomes the bulk item, and the Super Fine Atta (kg) made above folds into it
   if (!done.attaFine2026) {
     const fine = item(db, 290, "Fine Atta");
     const sf = db.prepare("SELECT * FROM items WHERE active = 1 AND name = 'Super Fine Atta' AND pack_of IS NULL").get();
@@ -87,6 +88,38 @@ export function runDataFixes(db, logger = console) {
       } catch (e) { logger.error("Data fix (fine atta) failed:", e.message); }
     }
     done.attaFine2026 = true;
+  }
+  // Sugar 2kg packs delivered from our stock (4 Jobs) that still read "to buy"
+  if (!done.sugarFromStock2026) {
+    for (const [jiId, jobId] of [[314, 56], [317, 57], [348, 58], [383, 67]]) {
+      const ji = db.prepare("SELECT * FROM job_items WHERE id = ? AND job_id = ? AND item_id = 122 AND procurement_status = 'to_buy'").get(jiId, jobId);
+      if (!ji || !item(db, 122, "Sugar 2kg pack")) continue;
+      try { setItemProcurement(db, director, jiId, "from_stock"); logger.log(`Data fix: Sugar 2kg pack on Job ${jobId} marked from stock`); }
+      catch (e) { logger.error(`Data fix (sugar from stock, Job ${jobId}) failed:`, e.message); }
+    }
+    done.sugarFromStock2026 = true;
+  }
+
+  // A bill and its PO put 260 packs of an item on a Job that has no such item, instead of the Job that needs 235 (16
+  // already on it). Same 290 packs and amount: 219 more to the right Job, 41 to stock.
+  if (!done.everyday2026) {
+    const jobOk = db.prepare("SELECT 1 FROM job_items WHERE job_id = 67 AND item_id = 117 AND qty = 235").get()
+      && !db.prepare("SELECT 1 FROM job_items WHERE job_id = 38 AND item_id = 117").get();
+    for (const [docId, number] of [[315, "BILL-00104"], [283, "PO-00018"]]) {
+      const wrong = jobOk && db.prepare("SELECT l.* FROM document_lines l JOIN documents d ON d.id = l.document_id WHERE d.id = ? AND d.number = ? AND l.item_id = 117 AND l.job_id = 38 AND l.qty = 260").get(docId, number);
+      if (!wrong) continue;
+      try {
+        tx(db, () => {
+          const amt = (q) => Math.round(q * wrong.rate * (1 - (wrong.discount_pct || 0) / 100) * 100) / 100;
+          db.prepare("UPDATE document_lines SET job_id = 67, qty = 219, amount = ? WHERE id = ?").run(amt(219), wrong.id);
+          db.prepare("INSERT INTO document_lines (document_id, item_id, description, qty, rate, discount_pct, tax_rate, cost_rate, amount, job_id) VALUES (?, 117, ?, 41, ?, ?, ?, ?, ?, NULL)")
+            .run(docId, wrong.description, wrong.rate, wrong.discount_pct || 0, wrong.tax_rate || 0, wrong.cost_rate || 0, amt(41));
+          log(db, director, "data fix", docId === 315 ? "bill" : "po", docId, `${number}: Everyday 260 on JOB-00043 → 219 on JOB-00072 + 41 to stock`);
+        });
+        logger.log(`Data fix: ${number} Everyday lines moved to JOB-00072`);
+      } catch (e) { logger.error(`Data fix (${number}) failed:`, e.message); }
+    }
+    done.everyday2026 = true;
   }
   setSetting(db, "dataFixes", done);
 }

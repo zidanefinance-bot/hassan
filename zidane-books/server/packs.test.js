@@ -119,7 +119,7 @@ test("live data fix: Super Fine Atta 15kg becomes a pack of Super Fine Atta (kg)
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM items WHERE name = 'Super Fine Atta'").get().n, 1, "runs once");
 });
 
-test("live data fix, part 2: Rajby's Fine Atta (kg) is the bulk atta; 320 × 10kg bags + 50kg sacks cover Jamiyat's 274 × 15kg and Rajby's 500 kg", async () => {
+test("live data fix, part 2: Fine Atta (kg) is the bulk atta; 320 × 10kg bags + 50kg sacks cover one Job's 274 × 15kg and another's 500 kg", async () => {
   const { runDataFixes } = await import("./datafix.js");
   const { db, cust, sup } = setup();
   db.prepare("DELETE FROM items WHERE id IN (67, 70, 290)").run();
@@ -135,15 +135,48 @@ test("live data fix, part 2: Rajby's Fine Atta (kg) is the bulk atta; 320 × 10k
   for (const n of ["Super Fine Atta 15kg", "Super Fine Atta 10kg", "Super Fine Atta 5kg", "Super Fine Atta 50kg bori"]) assert.equal(by(n).pack_of, 290, n);
   assert.equal(by("Super Fine Atta"), undefined, "folded into Fine Atta");
   assert.equal(db.prepare("SELECT stock_qty FROM items WHERE id = 290").get().stock_qty, 120 + demoKg, "Fine Atta keeps its stock (+ 10kg bags already in stock, as kg)");
-  // needs in kg: 4110 for Jamiyat, 500 for Rajby
+  // needs in kg: 4110 for the first Job, 500 for the second
   const mine = (n) => n.base_id === 290 && [jam.id ?? jam, raj.id ?? raj].includes(n.job_id); // the demo data has its own Jobs too
   const needs = J.jobNeeds(db).filter(mine);
   assert.deepEqual(needs.map((n) => n.left_base), [4110, 500]);
-  // the bill, split the way "Match lines to Jobs" does: 320 bags → 3200 kg to Jamiyat; sacks: 910 kg Jamiyat + 500 kg Rajby
+  // the bill, split the way "Match lines to Jobs" does: 320 bags → 3200 kg to the first Job; sacks: 910 kg + 500 kg
   const bag = by("Super Fine Atta 10kg").id, sack = by("Super Fine Atta 50kg bori").id;
   B.saveDocument(db, 1, { kind: "bill", contact_id: sup, status: "open", lines: [{ item_id: bag, qty: 320, rate: 1600, job_id: jam.id ?? jam }, { item_id: sack, qty: 18.2, rate: 8000, job_id: jam.id ?? jam }, { item_id: sack, qty: 10, rate: 8000, job_id: raj.id ?? raj }] });
   assert.equal(J.jobDetail(db, jam.id ?? jam, () => true).items[0].purchased_qty, 274);
   assert.equal(J.jobDetail(db, raj.id ?? raj, () => true).items[0].purchased_qty, 500);
   assert.equal(J.jobNeeds(db).filter(mine).length, 0, "nothing left to buy");
   assert.equal(db.prepare("SELECT stock_qty FROM items WHERE id = 290").get().stock_qty, 120 + demoKg + 3200 + 1410);
+});
+
+test("live data fix: delivered-from-stock sugar packs marked 'from stock'; a bill's lines on the wrong Job moved to the right one", async () => {
+  const { runDataFixes } = await import("./datafix.js");
+  const { db, cust, sup } = setup();
+  db.prepare("DELETE FROM items WHERE id IN (62, 122, 117)").run();
+  db.prepare("INSERT INTO items (id, name, unit, stock_qty, purchase_rate, track_stock) VALUES (62, 'Sugar', 'kg', 1545, 129.5, 1), (122, 'Sugar 2kg pack', 'pack', 0, 259, 0), (117, 'EVERY DAY TEA WHITENER 2KG=1 POUCH.', 'pack', 67, 3825, 1)").run();
+  db.prepare("UPDATE items SET pack_of = 62, pack_size = 2 WHERE id = 122").run();
+  const ins = db.prepare("INSERT INTO jobs (id, number, customer_id, ops_status) VALUES (?, ?, ?, 'dispatched')");
+  for (const [id, n] of [[56, "JOB-00061"], [57, "JOB-00062"], [58, "JOB-00063"], [67, "JOB-00072"], [38, "JOB-00043"]]) ins.run(id, n, cust);
+  const ji = db.prepare("INSERT INTO job_items (id, job_id, item_id, qty, sale_rate, procurement_status) VALUES (?, ?, ?, ?, 0, 'to_buy')");
+  ji.run(314, 56, 122, 9); ji.run(317, 57, 122, 9); ji.run(348, 58, 122, 25); ji.run(383, 67, 122, 235); ji.run(378, 67, 117, 235);
+  B.setSetting(db, "dataFixes", { sugar2026: true, daals2026: true, atta2026: true, attaFine2026: true });
+  const lines = [[260, 38], [4, null], [16, 67], [10, null]].map(([qty, job_id]) => ({ item_id: 117, qty, rate: 3825, job_id }));
+  const po = B.saveDocument(db, 1, { kind: "po", contact_id: sup, status: "draft", lines });
+  const bill = B.saveDocument(db, 1, { kind: "bill", contact_id: sup, status: "open", lines });
+  db.exec("PRAGMA foreign_keys = OFF"); // give them the live ids
+  db.prepare("UPDATE documents SET id = 283, number = 'PO-00018' WHERE id = ?").run(po);
+  db.prepare("UPDATE document_lines SET document_id = 283 WHERE document_id = ?").run(po);
+  db.prepare("UPDATE documents SET id = 315, number = 'BILL-00104' WHERE id = ?").run(bill);
+  db.prepare("UPDATE document_lines SET document_id = 315 WHERE document_id = ?").run(bill);
+  db.prepare("UPDATE stock_moves SET document_id = 315 WHERE document_id = ?").run(bill);
+  db.exec("PRAGMA foreign_keys = ON");
+  const total = db.prepare("SELECT total FROM documents WHERE id = 315").get().total;
+  runDataFixes(db, { log() {}, error(m, e) { throw new Error(`${m} ${e}`); } });
+  assert.deepEqual(db.prepare("SELECT procurement_status, stock_rate FROM job_items WHERE id IN (314, 317, 348, 383) ORDER BY id").all().map((r) => [r.procurement_status, r.stock_rate]), Array(4).fill(["from_stock", 259]));
+  for (const d of [283, 315]) {
+    const l = db.prepare("SELECT qty, job_id, amount FROM document_lines WHERE document_id = ? ORDER BY id").all(d);
+    assert.deepEqual(l.map((x) => [x.qty, x.job_id]), [[219, 67], [4, null], [16, 67], [10, null], [41, null]]);
+    assert.equal(l.reduce((t, x) => t + x.amount, 0), 290 * 3825);
+  }
+  assert.equal(db.prepare("SELECT total FROM documents WHERE id = 315").get().total, total, "bill total unchanged");
+  assert.equal(J.jobDetail(db, 67, () => true).items.find((i) => i.item_id === 117).purchased_qty, 235);
 });

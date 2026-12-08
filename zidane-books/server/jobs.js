@@ -91,7 +91,8 @@ export function setItemProcurement(db, userId, jobItemId, status) {
   if (status === it.procurement_status) return;
   // once goods are with the customer, or material has been declared ready, the buying side is settled
   if (it.closed) throw httpError(400, "This Job is closed");
-  if (lineTotals(db, it.job_id, "dc", ["issued", "signed"])(it).qty > 0) throw httpError(400, "This item has already been delivered to the customer, so its buying status can't change");
+  // delivered from our stock without saying so: "from stock" can still be set afterwards (nothing else can)
+  if (status !== "from_stock" && lineTotals(db, it.job_id, "dc", ["issued", "signed"])(it).qty > 0) throw httpError(400, "This item has already been delivered to the customer, so its buying status can't change");
   if (step(it.ops_status) >= step("material_ready") && ["to_buy", "partial", "not_available"].includes(status)) {
     throw httpError(400, "Material is already marked ready. Move the Job back to 'procurement started' first if something is missing.");
   }
