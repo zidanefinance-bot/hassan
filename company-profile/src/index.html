@@ -6,14 +6,13 @@
 <link rel="stylesheet" href="fonts.css">
 <style>
 :root{
-  --red:#c22a2f;
-  --red-deep:#9c2024;
-  --maroon:#4e1425;
-  --gold:#d9ad63;
-  --cream:#faf7f2;
-  --ink:#191516;
-  --muted:#6f6a6b;
-  --line:#e8e2dc;
+  --red:#c22a2f;          /* Zidane logo red — the only colour */
+  --red-deep:#a32126;
+  --ink:#111111;
+  --black:#111111;
+  --muted:#6e6e6e;
+  --line:#e3e3e3;
+  --soft:#f5f5f5;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{background:#d8d4d0;-webkit-font-smoothing:antialiased;}
@@ -35,7 +34,7 @@ h2.sec{font-family:'Playfair Display',Georgia,serif;font-size:23pt;line-height:1
 h2.sec em{font-style:italic;color:var(--red);}
 .lede{font-size:10pt;color:var(--muted);max-width:138mm;margin-top:4mm;line-height:1.62;}
 .rule{height:2px;background:var(--red);width:16mm;margin:6mm 0 0;}
-.goldline{height:1px;background:linear-gradient(90deg,var(--gold),rgba(217,173,99,0));}
+
 
 /* ---------- running header / footer ---------- */
 .rhead{display:flex;justify-content:space-between;align-items:center;padding-bottom:4mm;border-bottom:1px solid var(--line);}
@@ -48,28 +47,28 @@ h2.sec em{font-style:italic;color:var(--red);}
 /* ---------- COVER ---------- */
 .cover{background:#fff;position:relative;}
 .cover .band{position:absolute;inset:0 0 auto 0;height:12mm;background:var(--red);}
-.cover .band i{position:absolute;left:0;bottom:-1.6mm;height:1.6mm;width:58mm;background:var(--gold);display:block;}
+.cover .band i{position:absolute;left:0;bottom:-1.6mm;height:1.6mm;width:58mm;background:#111;display:block;}
 .cover .inner{padding:30mm 17mm 0;height:100%;display:flex;flex-direction:column;}
 .cover .mark{height:16mm;width:auto;align-self:flex-start;}
 .cover h1{font-family:'Playfair Display',Georgia,serif;font-size:35pt;line-height:1.05;font-weight:600;letter-spacing:-.02em;margin-top:0;}
 .cover h1 .sm{display:block;font-size:15pt;font-style:italic;color:var(--red);font-weight:500;letter-spacing:0;margin-top:4mm;}
 .cover .sub{margin-top:6mm;font-size:9.6pt;color:var(--muted);line-height:1.65;}
 .cover .tags{margin-top:6mm;display:flex;gap:2.4mm;flex-wrap:wrap;}
-.tag{border:1px solid var(--line);border-radius:999px;padding:1.9mm 4mm;font-size:7.4pt;letter-spacing:.09em;text-transform:uppercase;color:#4a4446;font-weight:500;}
+.tag{border:1px solid var(--line);border-radius:999px;padding:1.9mm 4mm;font-size:7.4pt;letter-spacing:.09em;text-transform:uppercase;color:#3a3a3a;font-weight:500;}
 .tag.solid{background:var(--red);border-color:var(--red);color:#fff;}
 
 .cvstrip{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;padding-bottom:12mm;}
-.cvstrip .c{border-top:2px solid var(--gold);padding-top:4mm;}
+.cvstrip .c{border-top:2px solid var(--black);padding-top:4mm;}
 .cvstrip .c .t{font-family:'Playfair Display',serif;font-size:12.5pt;font-weight:600;line-height:1.2;}
 .cvstrip .c .d{font-size:8.2pt;color:var(--muted);margin-top:2mm;line-height:1.55;}
 .cover .foot{margin-top:0;}
 .cover .foot .gl{height:1px;background:var(--line);margin-bottom:6mm;}
 .cover .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;padding-bottom:17mm;}
 .cgrid .k{font-size:7pt;letter-spacing:.2em;text-transform:uppercase;color:var(--red);font-weight:600;}
-.cgrid .v{font-size:9.2pt;margin-top:1.6mm;line-height:1.5;color:#2a2425;}
+.cgrid .v{font-size:9.2pt;margin-top:1.6mm;line-height:1.5;color:#222222;}
 .cover .stamp{position:absolute;right:17mm;top:31mm;text-align:right;}
-.cover .stamp .yr{font-family:'Playfair Display',serif;font-size:30pt;color:#efe7dc;line-height:1;font-weight:700;letter-spacing:-.02em;}
-.cover .stamp .lb{font-size:7pt;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-top:1mm;}
+.cover .stamp .yr{font-family:'Playfair Display',serif;font-size:30pt;color:#ededed;line-height:1;font-weight:700;letter-spacing:-.02em;}
+.cover .stamp .lb{font-size:7pt;letter-spacing:.22em;text-transform:uppercase;color:var(--black);font-weight:600;margin-top:1mm;}
 
 /* ---------- pillars ---------- */
 .pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:7mm;}
@@ -79,13 +78,13 @@ h2.sec em{font-style:italic;color:var(--red);}
 
 /* ---------- chips ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:2.4mm;margin-top:5mm;}
-.chip{background:var(--cream);border:1px solid #efe8e0;border-radius:2px;padding:2mm 4mm;font-size:8.4pt;font-weight:500;color:#39302f;}
+.chip{background:var(--soft);border:1px solid #ececec;border-radius:2px;padding:2mm 4mm;font-size:8.4pt;font-weight:500;color:#2a2a2a;}
 .chip b{color:var(--red);font-weight:600;}
 
 /* ---------- serve grid ---------- */
 .serve{display:grid;grid-template-columns:repeat(2,1fr);gap:0 9mm;margin-top:5mm;}
 .serve div{display:flex;gap:3mm;align-items:baseline;padding:2mm 0;border-bottom:1px solid var(--line);font-size:9pt;}
-.serve .n{font-family:'Playfair Display',serif;font-size:8.5pt;color:var(--gold);width:6mm;flex:none;}
+.serve .n{font-family:'Playfair Display',serif;font-size:8.5pt;color:var(--black);width:6mm;flex:none;}
 
 /* ---------- steps ---------- */
 .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4mm;margin-top:8mm;}
@@ -97,7 +96,7 @@ h2.sec em{font-style:italic;color:var(--red);}
 
 /* ---------- branding panel ---------- */
 .brandwrap{display:grid;grid-template-columns:1fr 1fr;gap:7mm;margin-top:7mm;align-items:stretch;}
-.artbox{background:var(--cream);border:1px solid #f0e9e1;padding:5mm 6mm 4mm;text-align:center;display:flex;flex-direction:column;justify-content:center;}
+.artbox{background:var(--soft);border:1px solid #e8e8e8;padding:5mm 6mm 4mm;text-align:center;display:flex;flex-direction:column;justify-content:center;}
 .artbox svg{width:100%;max-height:41mm;height:auto;display:block;margin:0 auto;}
 .artbox .cap{font-size:7.4pt;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4mm;font-weight:500;}
 .optlist{margin-top:1mm;}
@@ -112,33 +111,33 @@ h2.sec em{font-style:italic;color:var(--red);}
 .pkg{border:1px solid var(--line);border-top:3px solid var(--red);padding:5mm 5mm 4mm;display:flex;flex-direction:column;}
 .pkg .top{display:flex;justify-content:space-between;align-items:flex-start;}
 .pkg .nm{font-family:'Playfair Display',serif;font-size:15pt;font-weight:600;line-height:1;}
-.pkg .nm small{display:block;font-family:'Inter',sans-serif;font-size:7pt;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:1.6mm;}
+.pkg .nm small{display:block;font-family:'Inter',sans-serif;font-size:7pt;letter-spacing:.18em;text-transform:uppercase;color:var(--black);font-weight:600;margin-bottom:1.6mm;}
 .pkg .cnt{font-size:7.4pt;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;line-height:1.4;}
 .pkg .cnt b{display:block;font-family:'Playfair Display',serif;font-size:14pt;color:var(--red);letter-spacing:0;}
 .pkg ul{margin-top:4mm;columns:2;column-gap:4mm;}
-.pkg li{list-style:none;font-size:7.7pt;line-height:1.5;padding:.7mm 0;break-inside:avoid;color:#39302f;display:flex;justify-content:space-between;gap:2mm;border-bottom:1px dotted #eee5dc;}
+.pkg li{list-style:none;font-size:7.7pt;line-height:1.5;padding:.7mm 0;break-inside:avoid;color:#2a2a2a;display:flex;justify-content:space-between;gap:2mm;border-bottom:1px dotted #ebebeb;}
 .pkg li i{font-style:normal;color:var(--muted);font-weight:500;white-space:nowrap;}
 .pkg .quote{margin-top:auto;padding-top:4mm;display:flex;align-items:center;justify-content:space-between;}
 .pkg .quote .q{background:var(--red);color:#fff;font-size:7.6pt;letter-spacing:.14em;text-transform:uppercase;font-weight:600;padding:2mm 4.5mm;}
 .pkg .quote .w{font-size:7.4pt;color:var(--muted);}
-.note{margin-top:5mm;background:var(--cream);border-left:2px solid var(--gold);padding:3.5mm 5mm;font-size:8.2pt;color:#4a4042;line-height:1.6;}
+.note{margin-top:5mm;background:var(--soft);border-left:2px solid var(--black);padding:3.5mm 5mm;font-size:8.2pt;color:#3a3a3a;line-height:1.6;}
 
 /* ---------- custom hamper ---------- */
 .cust{display:grid;grid-template-columns:1.1fr 1fr;gap:8mm;margin-top:7mm;}
 .dial li{list-style:none;padding:2.4mm 0;border-bottom:1px solid var(--line);display:flex;gap:4mm;align-items:baseline;}
 .dial li:last-child{border-bottom:0;}
 .dial .k{font-size:7.2pt;letter-spacing:.16em;text-transform:uppercase;color:var(--red);font-weight:600;width:24mm;flex:none;}
-.dial .v{font-size:8.8pt;color:#39302f;}
-.howbox{background:var(--maroon);color:#fff;padding:6mm 5.5mm;}
+.dial .v{font-size:8.8pt;color:#2a2a2a;}
+.howbox{background:var(--black);color:#fff;padding:6mm 5.5mm;}
 .howbox h4{font-family:'Playfair Display',serif;font-size:14pt;font-weight:600;}
 .howbox ol{margin-top:4mm;padding-left:0;counter-reset:h;}
 .howbox li{list-style:none;counter-increment:h;position:relative;padding:2.2mm 0 2.2mm 8mm;font-size:8.4pt;border-bottom:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.88);}
 .howbox li:last-child{border-bottom:0;}
-.howbox li::before{content:counter(h,decimal-leading-zero);position:absolute;left:0;top:2.6mm;font-family:'Playfair Display',serif;font-size:9pt;color:var(--gold);}
+.howbox li::before{content:counter(h,decimal-leading-zero);position:absolute;left:0;top:2.6mm;font-family:'Playfair Display',serif;font-size:9pt;color:#fff;}
 
 /* ---------- contact ---------- */
 .cta{background:var(--red);color:#fff;padding:7mm 8mm;margin-top:7mm;position:relative;overflow:hidden;}
-.cta .gl{position:absolute;left:0;top:0;height:1.4mm;width:52mm;background:var(--gold);}
+.cta .gl{position:absolute;left:0;top:0;height:1.4mm;width:52mm;background:#111;}
 .cta h3{font-family:'Playfair Display',serif;font-size:18pt;font-weight:600;line-height:1.15;}
 .cta p{font-size:9pt;color:rgba(255,255,255,.85);margin-top:3mm;max-width:105mm;line-height:1.6;}
 .cta .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:6mm;padding-top:5mm;border-top:1px solid rgba(255,255,255,.25);}
@@ -169,6 +168,36 @@ h2.sec em{font-style:italic;color:var(--red);}
 .cta .bg img{width:100%;height:100%;object-fit:cover;display:block;opacity:.62;}
 .cta .bg::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--red) 20%,rgba(194,42,47,.92) 48%,rgba(194,42,47,.55));}
 .cta > *{position:relative;z-index:1;}
+
+
+/* ---------- Ramadan page (page 04) ---------- */
+.page.ram{background:#111;color:#fff;}
+.ram .pad{position:relative;z-index:1;}
+.ram .motif{position:absolute;inset:0;z-index:0;overflow:hidden;}
+.ram .motif svg{position:absolute;right:-18mm;top:-10mm;width:150mm;height:auto;opacity:.085;}
+.ram .motif .base{position:absolute;left:0;right:0;bottom:0;height:34mm;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.055) 0 1px,transparent 1px 7mm);}
+.ram .rhead{border-bottom:1px solid rgba(255,255,255,.18);}
+.ram .rhead span{color:rgba(255,255,255,.62);}
+.ram .rhead img{filter:brightness(0) invert(1);}
+.ram h2.sec{color:#fff;}
+.ram h2.sec em{color:var(--red);}
+.ram .lede{color:rgba(255,255,255,.72);}
+.ram .eyebrow{color:var(--red);}
+.ram .crescent{display:inline-block;vertical-align:-1mm;margin-right:2.5mm;}
+.ram .pkg{border:1px solid rgba(255,255,255,.17);border-top:3px solid var(--red);background:rgba(255,255,255,.035);}
+.ram .pkg .nm{color:#fff;}
+.ram .pkg .nm small{color:rgba(255,255,255,.5);}
+.ram .pkg .cnt{color:rgba(255,255,255,.5);}
+.ram .pkg .cnt b{color:var(--red);}
+.ram .pkg li{color:rgba(255,255,255,.88);border-bottom:1px dotted rgba(255,255,255,.14);}
+.ram .pkg li i{color:rgba(255,255,255,.52);}
+.ram .pkg .quote .w{color:rgba(255,255,255,.5);}
+.ram .note{background:rgba(255,255,255,.06);border-left:2px solid var(--red);color:rgba(255,255,255,.78);}
+.ram .note b{color:#fff;}
+.ram .rfoot{border-top:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.55);}
+.ram .rfoot b{color:#fff;}
+.ram .rfoot .pnum{color:var(--red);}
 
 @page{size:A4;margin:0;}
 @media print{html,body{background:#fff;}.page{margin:0;box-shadow:none;}}
@@ -327,20 +356,20 @@ h2.sec em{font-style:italic;color:var(--red);}
 
     <div class="brandwrap">
       <div class="artbox" style="padding:0;border:0;background:#fff;justify-content:flex-start">
-        <img src="img/bag-branded.jpg" alt="Zidane-branded ration bag and staple pouches" style="width:100%;max-height:45mm;object-fit:contain;display:block;border:1px solid #f0e9e1">
+        <img src="img/bag-branded.jpg" alt="Zidane-branded ration bag and staple pouches" style="width:100%;max-height:45mm;object-fit:contain;display:block;border:1px solid #e8e8e8">
         <div class="cap" style="margin-top:3mm">Branded sack bag &amp; pouches</div>
       </div>
 
       <div class="artbox">
         <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
-          <path d="M40 58 l70 -26 l70 26 l0 92 l-70 26 l-70 -26 Z" fill="#e8dcc9"/>
-          <path d="M40 58 l70 26 l0 92 l-70 -26 Z" fill="#d8c8ae"/>
-          <path d="M110 84 l70 -26 l0 92 l-70 26 Z" fill="#c9b596"/>
-          <path d="M40 58 l70 -26 l70 26 l-70 26 Z" fill="#f0e7d8"/>
+          <path d="M40 58 l70 -26 l70 26 l0 92 l-70 26 l-70 -26 Z" fill="#e9e9e9"/>
+          <path d="M40 58 l70 26 l0 92 l-70 -26 Z" fill="#d2d2d2"/>
+          <path d="M110 84 l70 -26 l0 92 l-70 26 Z" fill="#bdbdbd"/>
+          <path d="M40 58 l70 -26 l70 26 l-70 26 Z" fill="#f4f4f4"/>
           <rect x="124" y="92" width="44" height="30" rx="1.5" fill="#fff" opacity=".95" transform="skewY(-11)"/>
           <g transform="skewY(-11)">
-            <text x="146" y="106" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" font-weight="700" fill="#9c2024" letter-spacing=".8">YOUR</text>
-            <text x="146" y="116" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" font-weight="700" fill="#9c2024" letter-spacing=".8">LOGO</text>
+            <text x="146" y="106" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" font-weight="700" fill="#c22a2f" letter-spacing=".8">YOUR</text>
+            <text x="146" y="116" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" font-weight="700" fill="#c22a2f" letter-spacing=".8">LOGO</text>
           </g>
           <rect x="52" y="96" width="46" height="4" rx="2" fill="#c22a2f" opacity=".75" transform="skewY(11)"/>
           <rect x="52" y="106" width="30" height="4" rx="2" fill="#c22a2f" opacity=".4" transform="skewY(11)"/>
@@ -364,16 +393,28 @@ h2.sec em{font-style:italic;color:var(--red);}
   </div>
 </section>
 
-<!-- ============ PAGE 4 — REFERENCE PACKAGES ============ -->
-<section class="page">
+<!-- ============ PAGE 4 — RAMADAN PACKAGES ============ -->
+<section class="page ram">
+  <div class="motif">
+    <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" stroke-width="2">
+      <path d="M262 46a154 154 0 1 0 0 308 124 124 0 1 1 0-308Z" stroke-width="3"/>
+      <circle cx="200" cy="200" r="186"/>
+      <circle cx="200" cy="200" r="150"/>
+      <g stroke-width="1.4">
+        <path d="M200 14v372M14 200h372M68 68l264 264M332 68 68 332"/>
+      </g>
+      <path d="M200 96l26 52 58 8-42 41 10 58-52-28-52 28 10-58-42-41 58-8Z" stroke-width="1.6"/>
+    </svg>
+    <span class="base"></span>
+  </div>
   <div class="pad">
     <div class="rhead">
       <img src="zidane-wordmark.png" alt="Zidane">
-      <span>Ration &amp; Ramadan hampers</span>
+      <span>Ramadan ration hampers</span>
     </div>
 
     <div style="margin-top:9mm">
-      <div class="eyebrow">Reference packages</div>
+      <div class="eyebrow"><svg class="crescent" width="11" height="11" viewBox="0 0 24 24" fill="#c22a2f"><path d="M17.5 2a10 10 0 1 0 0 20 8 8 0 1 1 0-20Z"/></svg>Ramadan programme · Reference packages</div>
       <h2 class="sec" style="font-size:22pt">Four starting points. <em>Everything is adjustable.</em></h2>
       <p class="lede" style="margin-top:3mm;max-width:150mm">These are the hampers we ran for our clients last season — a ready reference for procurement teams. Contents, pack sizes, brands, quantity and branding can all move around your budget.</p>
     </div>
