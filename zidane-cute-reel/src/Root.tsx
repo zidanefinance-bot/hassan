@@ -16,6 +16,8 @@ import { ViceCompositions } from "./vice/KarachiVice";
 import { ViceSixCompositions } from "./vice/ViceSix";
 import { ProfileCompositions } from "./corporate/Profile";
 import { PulsesCompositions } from "./pulses/PulsesReel";
+import { RamadanCompositions } from "./ramadan/RamadanHamper";
+import { RamadanVIPCompositions } from "./ramadan/RamadanVIP";
 import { AttaCompositions } from "./atta/AttaRoti";
 import { RealTeamCompositions } from "./real/RealTeam";
 import { InvisibleDepartment, INV_TOTAL, INV_FPS } from "./classy/Invisible";
@@ -34,6 +36,8 @@ export const RemotionRoot: React.FC = () => (
     <RealTeamCompositions />
     <AttaCompositions />
     <PulsesCompositions />
+    <RamadanVIPCompositions />
+    <RamadanCompositions />
     <ProfileCompositions />
     <ViceSixCompositions />
     <ViceCompositions />
