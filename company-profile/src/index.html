@@ -45,30 +45,32 @@ h2.sec em{font-style:italic;color:var(--red);}
 .pnum{font-family:'Playfair Display',serif;font-size:10pt;color:var(--red);}
 
 /* ---------- COVER ---------- */
-.cover{background:#fff;position:relative;}
-.cover .band{position:absolute;inset:0 0 auto 0;height:12mm;background:var(--red);}
-.cover .band i{position:absolute;left:0;bottom:-1.6mm;height:1.6mm;width:58mm;background:#111;display:block;}
-.cover .inner{padding:30mm 17mm 0;height:100%;display:flex;flex-direction:column;}
-.cover .mark{height:16mm;width:auto;align-self:flex-start;}
-.cover h1{font-family:'Playfair Display',Georgia,serif;font-size:35pt;line-height:1.05;font-weight:600;letter-spacing:-.02em;margin-top:0;}
-.cover h1 .sm{display:block;font-size:15pt;font-style:italic;color:var(--red);font-weight:500;letter-spacing:0;margin-top:4mm;}
-.cover .sub{margin-top:6mm;font-size:9.6pt;color:var(--muted);line-height:1.65;}
-.cover .tags{margin-top:6mm;display:flex;gap:2.4mm;flex-wrap:wrap;}
-.tag{border:1px solid var(--line);border-radius:999px;padding:1.9mm 4mm;font-size:7.4pt;letter-spacing:.09em;text-transform:uppercase;color:#3a3a3a;font-weight:500;}
-.tag.solid{background:var(--red);border-color:var(--red);color:#fff;}
-
-.cvstrip{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;padding-bottom:12mm;}
-.cvstrip .c{border-top:2px solid var(--black);padding-top:4mm;}
-.cvstrip .c .t{font-family:'Playfair Display',serif;font-size:12.5pt;font-weight:600;line-height:1.2;}
-.cvstrip .c .d{font-size:8.2pt;color:var(--muted);margin-top:2mm;line-height:1.55;}
-.cover .foot{margin-top:0;}
-.cover .foot .gl{height:1px;background:var(--line);margin-bottom:6mm;}
-.cover .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;padding-bottom:17mm;}
-.cgrid .k{font-size:7pt;letter-spacing:.2em;text-transform:uppercase;color:var(--red);font-weight:600;}
-.cgrid .v{font-size:9.2pt;margin-top:1.6mm;line-height:1.5;color:#222222;}
-.cover .stamp{position:absolute;right:17mm;top:31mm;text-align:right;}
-.cover .stamp .yr{font-family:'Playfair Display',serif;font-size:30pt;color:#ededed;line-height:1;font-weight:700;letter-spacing:-.02em;}
-.cover .stamp .lb{font-size:7pt;letter-spacing:.22em;text-transform:uppercase;color:var(--black);font-weight:600;margin-top:1mm;}
+.cover{background:#fff;position:relative;overflow:hidden;}
+.cover .inner{position:relative;height:100%;display:flex;flex-direction:column;z-index:2;}
+.cover .top{display:flex;justify-content:space-between;align-items:flex-start;padding:16mm 17mm 0;}
+.cover .mark{height:17mm;width:auto;}
+.cover .stamp{text-align:right;}
+.cover .stamp .yr{font-family:'Playfair Display',serif;font-size:26pt;color:#dcdcdc;line-height:1;font-weight:700;letter-spacing:-.02em;}
+.cover .stamp .lb{font-size:7pt;letter-spacing:.22em;text-transform:uppercase;color:#111;font-weight:600;margin-top:1.5mm;}
+.cover .shotwrap{position:absolute;right:-24mm;top:33mm;width:178mm;z-index:1;}
+.cover .shotwrap img{width:100%;height:auto;display:block;}
+.cover .kick{padding:11mm 17mm 0;max-width:84mm;position:relative;z-index:4;}
+.cover .kick .r{width:22mm;height:3px;background:var(--red);}
+.cover .kick .t{margin-top:5mm;font-size:8.4pt;line-height:1.9;color:#555;letter-spacing:.04em;}
+.cover .kick .c{margin-top:5mm;font-size:6.8pt;letter-spacing:.3em;text-transform:uppercase;color:#aaa;font-weight:600;}
+.cover .slab{margin-top:auto;background:#111;color:#fff;padding:13mm 17mm 11mm;position:relative;z-index:3;}
+.cover .slab .gl{position:absolute;left:0;top:0;height:1.6mm;width:58mm;background:var(--red);}
+.cover h1{font-family:'Playfair Display',Georgia,serif;font-size:43pt;line-height:1.02;font-weight:600;letter-spacing:-.025em;}
+.cover h1 .sm{display:block;font-size:14pt;font-style:italic;color:rgba(255,255,255,.72);font-weight:400;letter-spacing:0;margin-top:5mm;line-height:1.35;}
+.cover .sub{margin-top:6mm;font-size:9.2pt;color:rgba(255,255,255,.66);line-height:1.65;max-width:122mm;}
+.cover .tags{margin-top:7mm;display:flex;gap:2.2mm;flex-wrap:wrap;}
+.cover .tag{display:inline-block;padding:2.3mm 5mm;border-radius:40mm;font-size:7.4pt;letter-spacing:.17em;text-transform:uppercase;font-weight:600;border:1px solid rgba(255,255,255,.3);color:rgba(255,255,255,.82);}
+.cover .tag.solid{background:var(--red);border-color:var(--red);color:#fff;}
+.cover .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7mm;margin-top:9mm;padding-top:7mm;border-top:1px solid rgba(255,255,255,.18);}
+.cover .cgrid .k{font-size:6.6pt;letter-spacing:.22em;text-transform:uppercase;color:var(--red);font-weight:700;}
+.cover .cgrid .v{font-size:8.8pt;margin-top:2mm;line-height:1.55;color:rgba(255,255,255,.92);}
+.cgrid .k{font-size:6.6pt;letter-spacing:.2em;text-transform:uppercase;color:var(--red);font-weight:700;}
+.cgrid .v{font-size:9pt;margin-top:1.8mm;line-height:1.55;color:rgba(255,255,255,.9);}
 
 /* ---------- pillars ---------- */
 .pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:7mm;}
@@ -95,7 +97,21 @@ h2.sec em{font-style:italic;color:var(--red);}
 .step:first-child .bar{background:var(--red);}
 
 /* ---------- branding panel ---------- */
-.brandwrap{display:grid;grid-template-columns:1fr 1fr;gap:7mm;margin-top:7mm;align-items:stretch;}
+.brandwrap{display:grid;grid-template-columns:80mm 1fr;gap:8mm;margin-top:8mm;align-items:start;flex:none;}
+.bshot{margin:0;}
+.bshot img{width:100%;height:auto;display:block;background:#f7f7f7;}
+.bshot figcaption{font-size:7.2pt;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:3.5mm;font-weight:600;border-top:2px solid var(--red);padding-top:2.5mm;line-height:1.5;}
+.printbox{background:#111;color:#fff;padding:6mm 6.5mm;margin-top:7mm;position:relative;}
+.printbox .h{font-size:7pt;letter-spacing:.22em;text-transform:uppercase;color:var(--red);font-weight:700;}
+.printbox ul{margin-top:4mm;}
+.printbox li{list-style:none;font-size:8.2pt;line-height:1.5;color:rgba(255,255,255,.88);padding:1.8mm 0 1.8mm 5mm;position:relative;border-bottom:1px solid rgba(255,255,255,.12);}
+.printbox li:last-child{border-bottom:0;padding-bottom:0;}
+.printbox li::before{content:'';position:absolute;left:0;top:3.4mm;width:2mm;height:2mm;background:var(--red);}
+.artnote{font-size:8.2pt;color:var(--muted);margin-top:7mm;padding-top:4mm;border-top:1px solid var(--line);}
+.claim{background:#111;color:#fff;padding:9mm 10mm 8mm;margin-top:auto;position:relative;overflow:hidden;flex:none;}
+.claim .gl{position:absolute;left:0;top:0;height:1.4mm;width:46mm;background:var(--red);}
+.claim p{font-family:'Playfair Display',Georgia,serif;font-size:14.5pt;line-height:1.38;font-weight:500;letter-spacing:-.01em;}
+.claim .by{font-size:6.8pt;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.55);margin-top:6mm;font-weight:600;}
 .artbox{background:var(--soft);border:1px solid #e8e8e8;padding:5mm 6mm 4mm;text-align:center;display:flex;flex-direction:column;justify-content:center;}
 .artbox svg{width:100%;max-height:41mm;height:auto;display:block;margin:0 auto;}
 .artbox .cap{font-size:7.4pt;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4mm;font-weight:500;}
@@ -164,9 +180,6 @@ h2.sec em{font-style:italic;color:var(--red);}
 .coverhero .shot img{width:100%;height:auto;display:block;}
 .coverhero .shot figcaption{font-size:6.8pt;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);text-align:center;margin-top:2mm;font-weight:500;}
 .cta{background:var(--red);}
-.cta .bg{position:absolute;inset:0;z-index:0;}
-.cta .bg img{width:100%;height:100%;object-fit:cover;display:block;opacity:.62;}
-.cta .bg::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--red) 20%,rgba(194,42,47,.92) 48%,rgba(194,42,47,.55));}
 .cta > *{position:relative;z-index:1;}
 
 
@@ -207,48 +220,40 @@ h2.sec em{font-style:italic;color:var(--red);}
 
 <!-- ============ PAGE 1 — COVER ============ -->
 <section class="page cover">
-  <div class="band"><i></i></div>
+  <div class="shotwrap">
+    <img src="img/hero-bag.jpg" alt="Zidane ration bag with branded staple pouches">
+  </div>
+
   <div class="inner">
-    <img class="mark" src="zidane-wordmark.png" alt="Zidane Wholesale Solutions">
-    <div class="stamp">
-      <div class="yr">2027</div>
-      <div class="lb">Company Profile</div>
+    <div class="top">
+      <img class="mark" src="zidane-wordmark.png" alt="Zidane Wholesale Solutions">
+      <div class="stamp">
+        <div class="yr">2027</div>
+        <div class="lb">Company Profile</div>
+      </div>
     </div>
 
-    <div class="coverhero">
-      <div>
-        <h1>Groceries<br>for business.
-          <span class="sm">Rashan bags are our flagship.</span>
-        </h1>
+    <div class="kick">
+      <div class="r"></div>
+      <div class="t">Rice &amp; Atta &middot; Pulses &middot; Cooking Oil &amp; Ghee<br>Sugar &amp; Tea &middot; Spices &middot; Daily Pantry Staples</div>
+      <div class="c">Karachi, Pakistan</div>
+    </div>
 
-        <p class="sub">Zidane Corporation is a Karachi-based B2B grocery and commodity supplier. We source staples in bulk for factories, institutions and organizations &mdash; and turn that same supply chain into ration bags and hampers, packed and branded to your requirement.</p>
+    <div class="slab">
+      <span class="gl"></span>
+      <h1>Rashan,<br>at scale.
+        <span class="sm">B2B grocery supply &amp; custom ration programmes.</span>
+      </h1>
 
-        <div class="tags">
-          <span class="tag solid">B2B Only</span>
-          <span class="tag">Custom Ration Bags</span>
-          <span class="tag">Your Branding on Bag &amp; Carton</span>
-          <span class="tag">Nationwide Dispatch</span>
-        </div>
+      <p class="sub">Karachi-based wholesale supply for factories, institutions and organizations &mdash; and the ration bags built from the same supply chain, packed and branded to your name.</p>
+
+      <div class="tags">
+        <span class="tag solid">B2B Only</span>
+        <span class="tag">Custom Ration Bags</span>
+        <span class="tag">Your Branding</span>
+        <span class="tag">Nationwide Dispatch</span>
       </div>
 
-      <figure class="shot">
-        <img src="img/hero-bag.jpg" alt="Zidane ration bag with branded staple pouches">
-        <figcaption>Ration bag &amp; branded pouches &mdash; built to your item list</figcaption>
-      </figure>
-    </div>
-
-    <div class="imgband band2">
-      <img src="img/cover-band.jpg" alt="Bulk staples sourced and packed to order">
-      <span class="cap">Bulk staples · Custom packing · Karachi hub</span>
-    </div>
-
-    <div class="cvstrip">
-      <div class="c"><div class="t">B2B Grocery Supply</div><div class="d">Flour, rice, pulses, oil, ghee, sugar, tea and spices — sourced in bulk against your requirement.</div></div>
-      <div class="c"><div class="t">Ration Bags &amp; Hampers</div><div class="d">Fixed reference packages or a fully custom item mix built to your budget and headcount.</div></div>
-      <div class="c"><div class="t">Private-Label Packing</div><div class="d">Your organization's branding printed on the sack bag or carton, packed and dispatched by us.</div></div>
-    </div>
-    <div class="foot">
-      <div class="gl"></div>
       <div class="cgrid">
         <div><div class="k">Head Office</div><div class="v">B-55, Sector 31-D,<br>PNT Society, Korangi, Karachi</div></div>
         <div><div class="k">Talk to us</div><div class="v">UAN 021 111 ZIDANE (943263)<br>WhatsApp 0339-2639315</div></div>
@@ -319,19 +324,11 @@ h2.sec em{font-style:italic;color:var(--red);}
       </div>
     </div>
 
-    <div class="duo">
-      <figure>
-        <div class="fr"><img src="img/warehouse.jpg" alt="Warehouse inventory"></div>
-        <figcaption><b>01</b> &nbsp;Inventory depth &amp; warehouse staging</figcaption>
-      </figure>
-      <figure>
-        <div class="fr"><img src="img/team.jpg" alt="Zidane team at the warehouse"></div>
-        <figcaption><b>02</b> &nbsp;A team that owns the dispatch</figcaption>
-      </figure>
+    <div class="claim">
+      <span class="gl"></span>
+      <p>One supplier for the monthly pantry list, the project&#8209;site ration and the Ramadan program &mdash; sourced, packed and dispatched from a single Karachi warehouse.</p>
+      <div class="by">Zidane Corporation &middot; Wholesale Solutions</div>
     </div>
-
-    <div class="rfoot"><span><b>Zidane Corporation</b> · Wholesale Solutions · Karachi</span><span class="pnum">02</span></div>
-  </div>
 </section>
 
 <!-- ============ PAGE 3 — CUSTOMISATION & BRANDING ============ -->
@@ -349,47 +346,36 @@ h2.sec em{font-style:italic;color:var(--red);}
       <p class="lede">Ration bags are not just contents — they carry your organization's name into every home they reach. We print and pack with your branding on the sack bag or the carton, so a CSR drive, employee welfare program or NGO distribution goes out looking like yours, not ours.</p>
     </div>
 
-    <div class="imgband" style="height:21mm;margin-top:6mm">
-      <img src="img/dispatch.jpg" alt="Packed orders staged for dispatch">
-      <span class="cap">Packed, staged and dispatched</span>
-    </div>
-
     <div class="brandwrap">
-      <div class="artbox" style="padding:0;border:0;background:#fff;justify-content:flex-start">
-        <img src="img/bag-branded.jpg" alt="Zidane-branded ration bag and staple pouches" style="width:100%;max-height:45mm;object-fit:contain;display:block;border:1px solid #e8e8e8">
-        <div class="cap" style="margin-top:3mm">Branded sack bag &amp; pouches</div>
+      <div>
+        <figure class="bshot">
+          <img src="img/bag-detail.jpg" alt="Branding printed on the sack bag and on individual staple pouches">
+          <figcaption>Sack bag &amp; pouches &mdash; printed to your artwork</figcaption>
+        </figure>
+        <div class="printbox">
+          <div class="h">What goes on the pack</div>
+          <ul>
+            <li>Your logo and program name</li>
+            <li>Donor, sponsor or CSR acknowledgement</li>
+            <li>Item list, pack size and distribution date</li>
+            <li>Urdu or English, your artwork or ours</li>
+          </ul>
+        </div>
       </div>
-
-      <div class="artbox">
-        <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
-          <path d="M40 58 l70 -26 l70 26 l0 92 l-70 26 l-70 -26 Z" fill="#e9e9e9"/>
-          <path d="M40 58 l70 26 l0 92 l-70 -26 Z" fill="#d2d2d2"/>
-          <path d="M110 84 l70 -26 l0 92 l-70 26 Z" fill="#bdbdbd"/>
-          <path d="M40 58 l70 -26 l70 26 l-70 26 Z" fill="#f4f4f4"/>
-          <rect x="124" y="92" width="44" height="30" rx="1.5" fill="#fff" opacity=".95" transform="skewY(-11)"/>
-          <g transform="skewY(-11)">
-            <text x="146" y="106" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" font-weight="700" fill="#c22a2f" letter-spacing=".8">YOUR</text>
-            <text x="146" y="116" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" font-weight="700" fill="#c22a2f" letter-spacing=".8">LOGO</text>
-          </g>
-          <rect x="52" y="96" width="46" height="4" rx="2" fill="#c22a2f" opacity=".75" transform="skewY(11)"/>
-          <rect x="52" y="106" width="30" height="4" rx="2" fill="#c22a2f" opacity=".4" transform="skewY(11)"/>
-        </svg>
-        <div class="cap">Branded Carton</div>
-      </div>
-    </div>
-
-    <div style="margin-top:8mm">
-      <div class="eyebrow muted">Branding options</div>
+      <div>
+        <div class="eyebrow muted">Branding options</div>
       <ul class="optlist">
         <li><span class="ic">01</span><div><b>Organization-branded sack bag</b><span>Your logo, program name and message printed on the woven/PP sack — the standard choice for Ramadan and welfare drives.</span></div></li>
         <li><span class="ic">02</span><div><b>Branded carton packing</b><span>Printed or labelled cartons for corporate gifting, employee hampers and controlled distribution.</span></div></li>
         <li><span class="ic">03</span><div><b>Labels, tags &amp; inserts</b><span>Sticker labels, hang tags, donor acknowledgement slips or item lists placed inside each bag.</span></div></li>
         <li><span class="ic">04</span><div><b>Plain or Zidane packing</b><span>Prefer no branding? We dispatch in plain or standard Zidane packing at no extra setup.</span></div></li>
       </ul>
-      <p style="font-size:8.2pt;color:var(--muted);margin-top:4mm;">Artwork can be supplied by your team, or our side can prepare a print-ready layout from your logo. Branding MOQ and lead time confirmed at quotation stage.</p>
+      </div>
     </div>
 
-    <div class="rfoot"><span><b>Zidane Corporation</b> · Wholesale Solutions · Karachi</span><span class="pnum">03</span></div>
+    <p class="artnote">Artwork can be supplied by your team, or our side can prepare a print-ready layout from your logo. Branding MOQ and lead time confirmed at quotation stage.</p>
+
+    <div class="rfoot" style="margin-top:auto"><span><b>Zidane Corporation</b> · Wholesale Solutions · Karachi</span><span class="pnum">03</span></div>
   </div>
 </section>
 
@@ -562,7 +548,6 @@ h2.sec em{font-style:italic;color:var(--red);}
     </div>
 
     <div class="cta">
-      <div class="bg"><img src="img/cta-bg.jpg" alt="Dispatch from the Karachi warehouse"></div>
       <span class="gl" style="z-index:2"></span>
       <h3>Let's price your program.</h3>
       <p>Send the requirement — we will come back with a written quotation, stock position and a realistic delivery date.</p>
