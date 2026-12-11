@@ -51,11 +51,11 @@ h2.sec em{font-style:italic;color:var(--red);}
 .cover .band i{position:absolute;left:0;bottom:-1.6mm;height:1.6mm;width:58mm;background:var(--gold);display:block;}
 .cover .inner{padding:30mm 17mm 0;height:100%;display:flex;flex-direction:column;}
 .cover .mark{height:16mm;width:auto;align-self:flex-start;}
-.cover h1{font-family:'Playfair Display',Georgia,serif;font-size:46pt;line-height:1.03;font-weight:600;letter-spacing:-.02em;margin-top:20mm;}
-.cover h1 .sm{display:block;font-size:19pt;font-style:italic;color:var(--red);font-weight:500;letter-spacing:0;margin-top:5mm;}
-.cover .sub{margin-top:8mm;font-size:11pt;color:var(--muted);max-width:120mm;line-height:1.7;}
-.cover .tags{margin-top:10mm;display:flex;gap:3mm;flex-wrap:wrap;}
-.tag{border:1px solid var(--line);border-radius:999px;padding:2.2mm 5mm;font-size:8pt;letter-spacing:.09em;text-transform:uppercase;color:#4a4446;font-weight:500;}
+.cover h1{font-family:'Playfair Display',Georgia,serif;font-size:35pt;line-height:1.05;font-weight:600;letter-spacing:-.02em;margin-top:0;}
+.cover h1 .sm{display:block;font-size:15pt;font-style:italic;color:var(--red);font-weight:500;letter-spacing:0;margin-top:4mm;}
+.cover .sub{margin-top:6mm;font-size:9.6pt;color:var(--muted);line-height:1.65;}
+.cover .tags{margin-top:6mm;display:flex;gap:2.4mm;flex-wrap:wrap;}
+.tag{border:1px solid var(--line);border-radius:999px;padding:1.9mm 4mm;font-size:7.4pt;letter-spacing:.09em;text-transform:uppercase;color:#4a4446;font-weight:500;}
 .tag.solid{background:var(--red);border-color:var(--red);color:#fff;}
 
 .cvstrip{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;padding-bottom:12mm;}
@@ -72,7 +72,7 @@ h2.sec em{font-style:italic;color:var(--red);}
 .cover .stamp .lb{font-size:7pt;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-top:1mm;}
 
 /* ---------- pillars ---------- */
-.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:9mm;}
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:7mm;}
 .pillar{border-top:2px solid var(--red);padding-top:4mm;}
 .pillar h4{font-size:10pt;font-weight:600;letter-spacing:-.01em;}
 .pillar p{font-size:8.6pt;color:var(--muted);margin-top:1.8mm;line-height:1.6;}
@@ -84,7 +84,7 @@ h2.sec em{font-style:italic;color:var(--red);}
 
 /* ---------- serve grid ---------- */
 .serve{display:grid;grid-template-columns:repeat(2,1fr);gap:0 9mm;margin-top:5mm;}
-.serve div{display:flex;gap:3mm;align-items:baseline;padding:2.6mm 0;border-bottom:1px solid var(--line);font-size:9pt;}
+.serve div{display:flex;gap:3mm;align-items:baseline;padding:2mm 0;border-bottom:1px solid var(--line);font-size:9pt;}
 .serve .n{font-family:'Playfair Display',serif;font-size:8.5pt;color:var(--gold);width:6mm;flex:none;}
 
 /* ---------- steps ---------- */
@@ -96,9 +96,9 @@ h2.sec em{font-style:italic;color:var(--red);}
 .step:first-child .bar{background:var(--red);}
 
 /* ---------- branding panel ---------- */
-.brandwrap{display:grid;grid-template-columns:1fr 1fr;gap:7mm;margin-top:7mm;align-items:start;}
-.artbox{background:var(--cream);border:1px solid #f0e9e1;padding:5mm 6mm 4mm;text-align:center;}
-.artbox svg{width:100%;max-height:44mm;height:auto;display:block;margin:0 auto;}
+.brandwrap{display:grid;grid-template-columns:1fr 1fr;gap:7mm;margin-top:7mm;align-items:stretch;}
+.artbox{background:var(--cream);border:1px solid #f0e9e1;padding:5mm 6mm 4mm;text-align:center;display:flex;flex-direction:column;justify-content:center;}
+.artbox svg{width:100%;max-height:41mm;height:auto;display:block;margin:0 auto;}
 .artbox .cap{font-size:7.4pt;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4mm;font-weight:500;}
 .optlist{margin-top:1mm;}
 .optlist li{list-style:none;display:flex;gap:3.5mm;padding:2.4mm 0;border-bottom:1px solid var(--line);font-size:8.8pt;}
@@ -148,6 +148,28 @@ h2.sec em{font-style:italic;color:var(--red);}
 .endmark img{height:10mm;width:auto;}
 .endmark .t{font-size:7.6pt;color:var(--muted);text-align:right;line-height:1.6;}
 
+
+/* ---------- imagery ---------- */
+.imgband{position:relative;overflow:hidden;background:#1a1a1a;flex:none;}
+.imgband img{width:100%;height:100%;object-fit:cover;display:block;}
+.imgband .cap{position:absolute;left:0;bottom:0;background:var(--red);color:#fff;font-size:6.8pt;letter-spacing:.2em;text-transform:uppercase;font-weight:600;padding:1.8mm 4mm;}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:6mm;flex:none;}
+.duo figure{margin:0;}
+.duo .fr{height:32mm;overflow:hidden;background:#1a1a1a;}
+.duo .fr img{width:100%;height:100%;object-fit:cover;display:block;}
+.duo figcaption{font-size:7.4pt;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:2.5mm;font-weight:500;}
+.duo figcaption b{color:var(--red);font-weight:600;}
+.coverhero{display:grid;grid-template-columns:1fr 1.08fr;gap:6mm;align-items:center;margin-top:11mm;}
+.cover .band2{height:27mm;margin-top:9mm;}
+.coverhero .shot{margin:0;}
+.coverhero .shot img{width:100%;height:auto;display:block;}
+.coverhero .shot figcaption{font-size:6.8pt;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);text-align:center;margin-top:2mm;font-weight:500;}
+.cta{background:var(--red);}
+.cta .bg{position:absolute;inset:0;z-index:0;}
+.cta .bg img{width:100%;height:100%;object-fit:cover;display:block;opacity:.62;}
+.cta .bg::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--red) 20%,rgba(194,42,47,.92) 48%,rgba(194,42,47,.55));}
+.cta > *{position:relative;z-index:1;}
+
 @page{size:A4;margin:0;}
 @media print{html,body{background:#fff;}.page{margin:0;box-shadow:none;}}
 </style>
@@ -164,19 +186,32 @@ h2.sec em{font-style:italic;color:var(--red);}
       <div class="lb">Company Profile</div>
     </div>
 
-    <h1>Groceries<br>for business.
-      <span class="sm">Rashan bags are our flagship.</span>
-    </h1>
+    <div class="coverhero">
+      <div>
+        <h1>Groceries<br>for business.
+          <span class="sm">Rashan bags are our flagship.</span>
+        </h1>
 
-    <p class="sub">Zidane Corporation is a Karachi-based B2B grocery and commodity supplier. We source staples in bulk for factories, institutions and organizations — and turn that same supply chain into ration bags and hampers, packed and branded to your requirement.</p>
+        <p class="sub">Zidane Corporation is a Karachi-based B2B grocery and commodity supplier. We source staples in bulk for factories, institutions and organizations &mdash; and turn that same supply chain into ration bags and hampers, packed and branded to your requirement.</p>
 
-    <div class="tags">
-      <span class="tag solid">B2B Only</span>
-      <span class="tag">Custom Ration Bags</span>
-      <span class="tag">Your Branding on Bag &amp; Carton</span>
-      <span class="tag">Nationwide Dispatch</span>
+        <div class="tags">
+          <span class="tag solid">B2B Only</span>
+          <span class="tag">Custom Ration Bags</span>
+          <span class="tag">Your Branding on Bag &amp; Carton</span>
+          <span class="tag">Nationwide Dispatch</span>
+        </div>
+      </div>
+
+      <figure class="shot">
+        <img src="img/hero-bag.jpg" alt="Zidane ration bag with branded staple pouches">
+        <figcaption>Ration bag &amp; branded pouches &mdash; built to your item list</figcaption>
+      </figure>
     </div>
 
+    <div class="imgband band2">
+      <img src="img/cover-band.jpg" alt="Bulk staples sourced and packed to order">
+      <span class="cap">Bulk staples · Custom packing · Karachi hub</span>
+    </div>
 
     <div class="cvstrip">
       <div class="c"><div class="t">B2B Grocery Supply</div><div class="d">Flour, rice, pulses, oil, ghee, sugar, tea and spices — sourced in bulk against your requirement.</div></div>
@@ -202,7 +237,7 @@ h2.sec em{font-style:italic;color:var(--red);}
       <span>Who we are</span>
     </div>
 
-    <div style="margin-top:12mm">
+    <div style="margin-top:10mm">
       <div class="eyebrow">Zidane Corporation · Wholesale Solutions</div>
       <h2 class="sec">A grocery supply partner —<br><em>not a one-off vendor.</em></h2>
       <div class="rule"></div>
@@ -224,7 +259,7 @@ h2.sec em{font-style:italic;color:var(--red);}
       </div>
     </div>
 
-    <div style="margin-top:12mm">
+    <div style="margin-top:8mm">
       <div class="eyebrow muted">What we supply</div>
       <div class="chips">
         <span class="chip">Flour · Atta · Maida · Suji</span>
@@ -241,7 +276,7 @@ h2.sec em{font-style:italic;color:var(--red);}
       <p style="font-size:8.2pt;color:var(--muted);margin-top:4mm;">Pack sizes from 0.5 kg retail units up to 50 kg bulk bags. MOQ applies by SKU · live rates on RFQ.</p>
     </div>
 
-    <div style="margin-top:11mm">
+    <div style="margin-top:7mm">
       <div class="eyebrow muted">Who we serve</div>
       <div class="serve">
         <div><span class="n">01</span><span>Textile &amp; Manufacturing</span></div>
@@ -253,6 +288,17 @@ h2.sec em{font-style:italic;color:var(--red);}
         <div><span class="n">04</span><span>Schools, Colleges &amp; Hostels</span></div>
         <div><span class="n">08</span><span>Trading &amp; Distribution Partners</span></div>
       </div>
+    </div>
+
+    <div class="duo">
+      <figure>
+        <div class="fr"><img src="img/warehouse.jpg" alt="Warehouse inventory"></div>
+        <figcaption><b>01</b> &nbsp;Inventory depth &amp; warehouse staging</figcaption>
+      </figure>
+      <figure>
+        <div class="fr"><img src="img/team.jpg" alt="Zidane team at the warehouse"></div>
+        <figcaption><b>02</b> &nbsp;A team that owns the dispatch</figcaption>
+      </figure>
     </div>
 
     <div class="rfoot"><span><b>Zidane Corporation</b> · Wholesale Solutions · Karachi</span><span class="pnum">02</span></div>
@@ -274,21 +320,15 @@ h2.sec em{font-style:italic;color:var(--red);}
       <p class="lede">Ration bags are not just contents — they carry your organization's name into every home they reach. We print and pack with your branding on the sack bag or the carton, so a CSR drive, employee welfare program or NGO distribution goes out looking like yours, not ours.</p>
     </div>
 
+    <div class="imgband" style="height:21mm;margin-top:6mm">
+      <img src="img/dispatch.jpg" alt="Packed orders staged for dispatch">
+      <span class="cap">Packed, staged and dispatched</span>
+    </div>
+
     <div class="brandwrap">
-      <div class="artbox">
-        <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
-          <defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#d4353a"/><stop offset="1" stop-color="#9c2024"/></linearGradient></defs>
-          <path d="M58 44 q52 -16 104 0 l16 112 q-68 14 -136 0 Z" fill="url(#sg)"/>
-          <path d="M58 44 q52 -16 104 0 l3 20 q-55 -14 -110 0 Z" fill="#8e1d21" opacity=".55"/>
-          <path d="M70 26 q40 -14 80 0 l8 18 q-48 -16 -96 0 Z" fill="#b02428"/>
-          <rect x="78" y="78" width="64" height="40" rx="2" fill="#fff" opacity=".93"/>
-          <text x="110" y="95" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#9c2024" letter-spacing="1">YOUR</text>
-          <text x="110" y="107" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#9c2024" letter-spacing="1">LOGO</text>
-          <rect x="78" y="126" width="64" height="4" rx="2" fill="#fff" opacity=".45"/>
-          <rect x="90" y="134" width="40" height="3" rx="1.5" fill="#fff" opacity=".3"/>
-        </svg>
-        <div class="cap">Branded Sack Bag</div>
+      <div class="artbox" style="padding:0;border:0;background:#fff;justify-content:flex-start">
+        <img src="img/bag-branded.jpg" alt="Zidane-branded ration bag and staple pouches" style="width:100%;max-height:45mm;object-fit:contain;display:block;border:1px solid #f0e9e1">
+        <div class="cap" style="margin-top:3mm">Branded sack bag &amp; pouches</div>
       </div>
 
       <div class="artbox">
@@ -481,7 +521,8 @@ h2.sec em{font-style:italic;color:var(--red);}
     </div>
 
     <div class="cta">
-      <span class="gl"></span>
+      <div class="bg"><img src="img/cta-bg.jpg" alt="Dispatch from the Karachi warehouse"></div>
+      <span class="gl" style="z-index:2"></span>
       <h3>Let's price your program.</h3>
       <p>Send the requirement — we will come back with a written quotation, stock position and a realistic delivery date.</p>
       <div class="grid">
