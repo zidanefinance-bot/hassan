@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zidane Corporation — Company Profile</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{
+  --red:#c22a2f;
+  --red-deep:#9c2024;
+  --maroon:#4e1425;
+  --gold:#d9ad63;
+  --cream:#faf7f2;
+  --ink:#191516;
+  --muted:#6f6a6b;
+  --line:#e8e2dc;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:#d8d4d0;-webkit-font-smoothing:antialiased;}
+body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);font-size:10.5pt;line-height:1.55;}
+.page{
+  width:210mm;height:297mm;background:#fff;position:relative;overflow:hidden;
+  margin:0 auto 10mm;page-break-after:always;break-after:page;
+}
+.page:last-child{page-break-after:auto;margin-bottom:0;}
+.pad{padding:15mm 17mm 13mm;height:100%;display:flex;flex-direction:column;}
+
+/* ---------- shared type ---------- */
+.serif{font-family:'Playfair Display',Georgia,serif;}
+.eyebrow{
+  font-size:7.4pt;letter-spacing:.22em;text-transform:uppercase;font-weight:600;color:var(--red);
+}
+.eyebrow.muted{color:var(--muted);}
+h2.sec{font-family:'Playfair Display',Georgia,serif;font-size:23pt;line-height:1.14;font-weight:600;letter-spacing:-.01em;margin-top:4mm;}
+h2.sec em{font-style:italic;color:var(--red);}
+.lede{font-size:10pt;color:var(--muted);max-width:138mm;margin-top:4mm;line-height:1.62;}
+.rule{height:2px;background:var(--red);width:16mm;margin:6mm 0 0;}
+.goldline{height:1px;background:linear-gradient(90deg,var(--gold),rgba(217,173,99,0));}
+
+/* ---------- running header / footer ---------- */
+.rhead{display:flex;justify-content:space-between;align-items:center;padding-bottom:4mm;border-bottom:1px solid var(--line);}
+.rhead img{height:7.5mm;width:auto;align-self:center;}
+.rhead span{font-size:7.2pt;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:500;}
+.rfoot{margin-top:auto;padding-top:5mm;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:7.4pt;color:var(--muted);letter-spacing:.06em;}
+.rfoot b{color:var(--ink);font-weight:600;}
+.pnum{font-family:'Playfair Display',serif;font-size:10pt;color:var(--red);}
+
+/* ---------- COVER ---------- */
+.cover{background:#fff;position:relative;}
+.cover .band{position:absolute;inset:0 0 auto 0;height:12mm;background:var(--red);}
+.cover .band i{position:absolute;left:0;bottom:-1.6mm;height:1.6mm;width:58mm;background:var(--gold);display:block;}
+.cover .inner{padding:30mm 17mm 0;height:100%;display:flex;flex-direction:column;}
+.cover .mark{height:16mm;width:auto;align-self:flex-start;}
+.cover h1{font-family:'Playfair Display',Georgia,serif;font-size:46pt;line-height:1.03;font-weight:600;letter-spacing:-.02em;margin-top:20mm;}
+.cover h1 .sm{display:block;font-size:19pt;font-style:italic;color:var(--red);font-weight:500;letter-spacing:0;margin-top:5mm;}
+.cover .sub{margin-top:8mm;font-size:11pt;color:var(--muted);max-width:120mm;line-height:1.7;}
+.cover .tags{margin-top:10mm;display:flex;gap:3mm;flex-wrap:wrap;}
+.tag{border:1px solid var(--line);border-radius:999px;padding:2.2mm 5mm;font-size:8pt;letter-spacing:.09em;text-transform:uppercase;color:#4a4446;font-weight:500;}
+.tag.solid{background:var(--red);border-color:var(--red);color:#fff;}
+
+.cvstrip{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;padding-bottom:12mm;}
+.cvstrip .c{border-top:2px solid var(--gold);padding-top:4mm;}
+.cvstrip .c .t{font-family:'Playfair Display',serif;font-size:12.5pt;font-weight:600;line-height:1.2;}
+.cvstrip .c .d{font-size:8.2pt;color:var(--muted);margin-top:2mm;line-height:1.55;}
+.cover .foot{margin-top:0;}
+.cover .foot .gl{height:1px;background:var(--line);margin-bottom:6mm;}
+.cover .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;padding-bottom:17mm;}
+.cgrid .k{font-size:7pt;letter-spacing:.2em;text-transform:uppercase;color:var(--red);font-weight:600;}
+.cgrid .v{font-size:9.2pt;margin-top:1.6mm;line-height:1.5;color:#2a2425;}
+.cover .stamp{position:absolute;right:17mm;top:31mm;text-align:right;}
+.cover .stamp .yr{font-family:'Playfair Display',serif;font-size:30pt;color:#efe7dc;line-height:1;font-weight:700;letter-spacing:-.02em;}
+.cover .stamp .lb{font-size:7pt;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-top:1mm;}
+
+/* ---------- pillars ---------- */
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:9mm;}
+.pillar{border-top:2px solid var(--red);padding-top:4mm;}
+.pillar h4{font-size:10pt;font-weight:600;letter-spacing:-.01em;}
+.pillar p{font-size:8.6pt;color:var(--muted);margin-top:1.8mm;line-height:1.6;}
+
+/* ---------- chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:2.4mm;margin-top:5mm;}
+.chip{background:var(--cream);border:1px solid #efe8e0;border-radius:2px;padding:2mm 4mm;font-size:8.4pt;font-weight:500;color:#39302f;}
+.chip b{color:var(--red);font-weight:600;}
+
+/* ---------- serve grid ---------- */
+.serve{display:grid;grid-template-columns:repeat(2,1fr);gap:0 9mm;margin-top:5mm;}
+.serve div{display:flex;gap:3mm;align-items:baseline;padding:2.6mm 0;border-bottom:1px solid var(--line);font-size:9pt;}
+.serve .n{font-family:'Playfair Display',serif;font-size:8.5pt;color:var(--gold);width:6mm;flex:none;}
+
+/* ---------- steps ---------- */
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4mm;margin-top:8mm;}
+.step .n{font-family:'Playfair Display',serif;font-size:17pt;color:var(--red);line-height:1;}
+.step h5{font-size:9pt;font-weight:600;margin-top:2.5mm;}
+.step p{font-size:7.8pt;color:var(--muted);margin-top:1.4mm;line-height:1.55;}
+.step .bar{height:2px;background:var(--line);margin-top:3mm;}
+.step:first-child .bar{background:var(--red);}
+
+/* ---------- branding panel ---------- */
+.brandwrap{display:grid;grid-template-columns:1fr 1fr;gap:7mm;margin-top:7mm;align-items:start;}
+.artbox{background:var(--cream);border:1px solid #f0e9e1;padding:5mm 6mm 4mm;text-align:center;}
+.artbox svg{width:100%;max-height:44mm;height:auto;display:block;margin:0 auto;}
+.artbox .cap{font-size:7.4pt;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4mm;font-weight:500;}
+.optlist{margin-top:1mm;}
+.optlist li{list-style:none;display:flex;gap:3.5mm;padding:2.4mm 0;border-bottom:1px solid var(--line);font-size:8.8pt;}
+.optlist li:last-child{border-bottom:0;}
+.optlist .ic{width:4mm;flex:none;color:var(--red);font-weight:700;}
+.optlist b{font-weight:600;}
+.optlist span{color:var(--muted);font-size:8.4pt;display:block;margin-top:.8mm;}
+
+/* ---------- packages ---------- */
+.pkgs{display:grid;grid-template-columns:repeat(2,1fr);gap:5mm;margin-top:6mm;}
+.pkg{border:1px solid var(--line);border-top:3px solid var(--red);padding:5mm 5mm 4mm;display:flex;flex-direction:column;}
+.pkg .top{display:flex;justify-content:space-between;align-items:flex-start;}
+.pkg .nm{font-family:'Playfair Display',serif;font-size:15pt;font-weight:600;line-height:1;}
+.pkg .nm small{display:block;font-family:'Inter',sans-serif;font-size:7pt;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:1.6mm;}
+.pkg .cnt{font-size:7.4pt;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;line-height:1.4;}
+.pkg .cnt b{display:block;font-family:'Playfair Display',serif;font-size:14pt;color:var(--red);letter-spacing:0;}
+.pkg ul{margin-top:4mm;columns:2;column-gap:4mm;}
+.pkg li{list-style:none;font-size:7.7pt;line-height:1.5;padding:.7mm 0;break-inside:avoid;color:#39302f;display:flex;justify-content:space-between;gap:2mm;border-bottom:1px dotted #eee5dc;}
+.pkg li i{font-style:normal;color:var(--muted);font-weight:500;white-space:nowrap;}
+.pkg .quote{margin-top:auto;padding-top:4mm;display:flex;align-items:center;justify-content:space-between;}
+.pkg .quote .q{background:var(--red);color:#fff;font-size:7.6pt;letter-spacing:.14em;text-transform:uppercase;font-weight:600;padding:2mm 4.5mm;}
+.pkg .quote .w{font-size:7.4pt;color:var(--muted);}
+.note{margin-top:5mm;background:var(--cream);border-left:2px solid var(--gold);padding:3.5mm 5mm;font-size:8.2pt;color:#4a4042;line-height:1.6;}
+
+/* ---------- custom hamper ---------- */
+.cust{display:grid;grid-template-columns:1.1fr 1fr;gap:8mm;margin-top:7mm;}
+.dial li{list-style:none;padding:2.4mm 0;border-bottom:1px solid var(--line);display:flex;gap:4mm;align-items:baseline;}
+.dial li:last-child{border-bottom:0;}
+.dial .k{font-size:7.2pt;letter-spacing:.16em;text-transform:uppercase;color:var(--red);font-weight:600;width:24mm;flex:none;}
+.dial .v{font-size:8.8pt;color:#39302f;}
+.howbox{background:var(--maroon);color:#fff;padding:6mm 5.5mm;}
+.howbox h4{font-family:'Playfair Display',serif;font-size:14pt;font-weight:600;}
+.howbox ol{margin-top:4mm;padding-left:0;counter-reset:h;}
+.howbox li{list-style:none;counter-increment:h;position:relative;padding:2.2mm 0 2.2mm 8mm;font-size:8.4pt;border-bottom:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.88);}
+.howbox li:last-child{border-bottom:0;}
+.howbox li::before{content:counter(h,decimal-leading-zero);position:absolute;left:0;top:2.6mm;font-family:'Playfair Display',serif;font-size:9pt;color:var(--gold);}
+
+/* ---------- contact ---------- */
+.cta{background:var(--red);color:#fff;padding:7mm 8mm;margin-top:7mm;position:relative;overflow:hidden;}
+.cta .gl{position:absolute;left:0;top:0;height:1.4mm;width:52mm;background:var(--gold);}
+.cta h3{font-family:'Playfair Display',serif;font-size:18pt;font-weight:600;line-height:1.15;}
+.cta p{font-size:9pt;color:rgba(255,255,255,.85);margin-top:3mm;max-width:105mm;line-height:1.6;}
+.cta .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:6mm;padding-top:5mm;border-top:1px solid rgba(255,255,255,.25);}
+.cta .k{font-size:6.8pt;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.7);font-weight:600;}
+.cta .v{font-size:9.6pt;margin-top:1.5mm;font-weight:500;line-height:1.5;}
+.endmark{margin-top:6mm;display:flex;justify-content:space-between;align-items:flex-end;}
+.endmark img{height:10mm;width:auto;}
+.endmark .t{font-size:7.6pt;color:var(--muted);text-align:right;line-height:1.6;}
+
+@page{size:A4;margin:0;}
+@media print{html,body{background:#fff;}.page{margin:0;box-shadow:none;}}
+</style>
+</head>
+<body>
+
+<!-- ============ PAGE 1 — COVER ============ -->
+<section class="page cover">
+  <div class="band"><i></i></div>
+  <div class="inner">
+    <img class="mark" src="zidane-wordmark.png" alt="Zidane Wholesale Solutions">
+    <div class="stamp">
+      <div class="yr">2027</div>
+      <div class="lb">Company Profile</div>
+    </div>
+
+    <h1>Groceries<br>for business.
+      <span class="sm">Rashan bags are our flagship.</span>
+    </h1>
+
+    <p class="sub">Zidane Corporation is a Karachi-based B2B grocery and commodity supplier. We source staples in bulk for factories, institutions and organizations — and turn that same supply chain into ration bags and hampers, packed and branded to your requirement.</p>
+
+    <div class="tags">
+      <span class="tag solid">B2B Only</span>
+      <span class="tag">Custom Ration Bags</span>
+      <span class="tag">Your Branding on Bag &amp; Carton</span>
+      <span class="tag">Nationwide Dispatch</span>
+    </div>
+
+
+    <div class="cvstrip">
+      <div class="c"><div class="t">B2B Grocery Supply</div><div class="d">Flour, rice, pulses, oil, ghee, sugar, tea and spices — sourced in bulk against your requirement.</div></div>
+      <div class="c"><div class="t">Ration Bags &amp; Hampers</div><div class="d">Fixed reference packages or a fully custom item mix built to your budget and headcount.</div></div>
+      <div class="c"><div class="t">Private-Label Packing</div><div class="d">Your organization's branding printed on the sack bag or carton, packed and dispatched by us.</div></div>
+    </div>
+    <div class="foot">
+      <div class="gl"></div>
+      <div class="cgrid">
+        <div><div class="k">Head Office</div><div class="v">B-55, Sector 31-D,<br>PNT Society, Korangi, Karachi</div></div>
+        <div><div class="k">Talk to us</div><div class="v">UAN 021 111 ZIDANE (943263)<br>WhatsApp 0339-2639315</div></div>
+        <div><div class="k">Write to us</div><div class="v">sales@zidane.com.pk<br>www.zidane.com.pk</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAGE 2 — WHO WE ARE ============ -->
+<section class="page">
+  <div class="pad">
+    <div class="rhead">
+      <img src="zidane-wordmark.png" alt="Zidane">
+      <span>Who we are</span>
+    </div>
+
+    <div style="margin-top:12mm">
+      <div class="eyebrow">Zidane Corporation · Wholesale Solutions</div>
+      <h2 class="sec">A grocery supply partner —<br><em>not a one-off vendor.</em></h2>
+      <div class="rule"></div>
+      <p class="lede">We supply wholesale groceries and commodities to factories, mills, hospitals, schools, hostels, restaurants, NGOs and corporate offices across Pakistan. Every order starts from a defined requirement — items, quantities, pack sizes, budget, packing and delivery schedule — and we coordinate sourcing, packing and dispatch against that specification.</p>
+    </div>
+
+    <div class="pillars">
+      <div class="pillar">
+        <h4>Direct Sourcing</h4>
+        <p>Mills, refineries and primary suppliers — competitive rates with consistent, repeatable quality.</p>
+      </div>
+      <div class="pillar">
+        <h4>Bulk Ready</h4>
+        <p>Year-round inventory depth for large corporate, institutional and relief-scale orders.</p>
+      </div>
+      <div class="pillar">
+        <h4>Packing &amp; Logistics</h4>
+        <p>In-house packing, warehouse staging and coordinated delivery from our Karachi hub.</p>
+      </div>
+    </div>
+
+    <div style="margin-top:12mm">
+      <div class="eyebrow muted">What we supply</div>
+      <div class="chips">
+        <span class="chip">Flour · Atta · Maida · Suji</span>
+        <span class="chip">Rice — Basmati &amp; Institutional</span>
+        <span class="chip">Pulses &amp; Daal</span>
+        <span class="chip">Cooking Oil &amp; Ghee</span>
+        <span class="chip">Sugar</span>
+        <span class="chip">Salt</span>
+        <span class="chip">Tea &amp; Coffee</span>
+        <span class="chip">Spices</span>
+        <span class="chip">Milk &amp; Dairy</span>
+        <span class="chip"><b>Custom Ration Packs</b></span>
+      </div>
+      <p style="font-size:8.2pt;color:var(--muted);margin-top:4mm;">Pack sizes from 0.5 kg retail units up to 50 kg bulk bags. MOQ applies by SKU · live rates on RFQ.</p>
+    </div>
+
+    <div style="margin-top:11mm">
+      <div class="eyebrow muted">Who we serve</div>
+      <div class="serve">
+        <div><span class="n">01</span><span>Textile &amp; Manufacturing</span></div>
+        <div><span class="n">05</span><span>NGOs &amp; Welfare Organizations</span></div>
+        <div><span class="n">02</span><span>Corporate Offices</span></div>
+        <div><span class="n">06</span><span>Restaurants &amp; HoReCa</span></div>
+        <div><span class="n">03</span><span>Hospitals &amp; Healthcare</span></div>
+        <div><span class="n">07</span><span>Project Sites &amp; Camps</span></div>
+        <div><span class="n">04</span><span>Schools, Colleges &amp; Hostels</span></div>
+        <div><span class="n">08</span><span>Trading &amp; Distribution Partners</span></div>
+      </div>
+    </div>
+
+    <div class="rfoot"><span><b>Zidane Corporation</b> · Wholesale Solutions · Karachi</span><span class="pnum">02</span></div>
+  </div>
+</section>
+
+<!-- ============ PAGE 3 — CUSTOMISATION & BRANDING ============ -->
+<section class="page">
+  <div class="pad">
+    <div class="rhead">
+      <img src="zidane-wordmark.png" alt="Zidane">
+      <span>Customisation &amp; branding</span>
+    </div>
+
+    <div style="margin-top:9mm">
+      <div class="eyebrow">Private label · Project packaging</div>
+      <h2 class="sec">Your name on <em>every bag</em><br>that reaches your people.</h2>
+      <div class="rule"></div>
+      <p class="lede">Ration bags are not just contents — they carry your organization's name into every home they reach. We print and pack with your branding on the sack bag or the carton, so a CSR drive, employee welfare program or NGO distribution goes out looking like yours, not ours.</p>
+    </div>
+
+    <div class="brandwrap">
+      <div class="artbox">
+        <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#d4353a"/><stop offset="1" stop-color="#9c2024"/></linearGradient></defs>
+          <path d="M58 44 q52 -16 104 0 l16 112 q-68 14 -136 0 Z" fill="url(#sg)"/>
+          <path d="M58 44 q52 -16 104 0 l3 20 q-55 -14 -110 0 Z" fill="#8e1d21" opacity=".55"/>
+          <path d="M70 26 q40 -14 80 0 l8 18 q-48 -16 -96 0 Z" fill="#b02428"/>
+          <rect x="78" y="78" width="64" height="40" rx="2" fill="#fff" opacity=".93"/>
+          <text x="110" y="95" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#9c2024" letter-spacing="1">YOUR</text>
+          <text x="110" y="107" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#9c2024" letter-spacing="1">LOGO</text>
+          <rect x="78" y="126" width="64" height="4" rx="2" fill="#fff" opacity=".45"/>
+          <rect x="90" y="134" width="40" height="3" rx="1.5" fill="#fff" opacity=".3"/>
+        </svg>
+        <div class="cap">Branded Sack Bag</div>
+      </div>
+
+      <div class="artbox">
+        <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
+          <path d="M40 58 l70 -26 l70 26 l0 92 l-70 26 l-70 -26 Z" fill="#e8dcc9"/>
+          <path d="M40 58 l70 26 l0 92 l-70 -26 Z" fill="#d8c8ae"/>
+          <path d="M110 84 l70 -26 l0 92 l-70 26 Z" fill="#c9b596"/>
+          <path d="M40 58 l70 -26 l70 26 l-70 26 Z" fill="#f0e7d8"/>
+          <rect x="124" y="92" width="44" height="30" rx="1.5" fill="#fff" opacity=".95" transform="skewY(-11)"/>
+          <g transform="skewY(-11)">
+            <text x="146" y="106" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" font-weight="700" fill="#9c2024" letter-spacing=".8">YOUR</text>
+            <text x="146" y="116" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" font-weight="700" fill="#9c2024" letter-spacing=".8">LOGO</text>
+          </g>
+          <rect x="52" y="96" width="46" height="4" rx="2" fill="#c22a2f" opacity=".75" transform="skewY(11)"/>
+          <rect x="52" y="106" width="30" height="4" rx="2" fill="#c22a2f" opacity=".4" transform="skewY(11)"/>
+        </svg>
+        <div class="cap">Branded Carton</div>
+      </div>
+    </div>
+
+    <div style="margin-top:8mm">
+      <div class="eyebrow muted">Branding options</div>
+      <ul class="optlist">
+        <li><span class="ic">01</span><div><b>Organization-branded sack bag</b><span>Your logo, program name and message printed on the woven/PP sack — the standard choice for Ramadan and welfare drives.</span></div></li>
+        <li><span class="ic">02</span><div><b>Branded carton packing</b><span>Printed or labelled cartons for corporate gifting, employee hampers and controlled distribution.</span></div></li>
+        <li><span class="ic">03</span><div><b>Labels, tags &amp; inserts</b><span>Sticker labels, hang tags, donor acknowledgement slips or item lists placed inside each bag.</span></div></li>
+        <li><span class="ic">04</span><div><b>Plain or Zidane packing</b><span>Prefer no branding? We dispatch in plain or standard Zidane packing at no extra setup.</span></div></li>
+      </ul>
+      <p style="font-size:8.2pt;color:var(--muted);margin-top:4mm;">Artwork can be supplied by your team, or our side can prepare a print-ready layout from your logo. Branding MOQ and lead time confirmed at quotation stage.</p>
+    </div>
+
+    <div class="rfoot"><span><b>Zidane Corporation</b> · Wholesale Solutions · Karachi</span><span class="pnum">03</span></div>
+  </div>
+</section>
+
+<!-- ============ PAGE 4 — REFERENCE PACKAGES ============ -->
+<section class="page">
+  <div class="pad">
+    <div class="rhead">
+      <img src="zidane-wordmark.png" alt="Zidane">
+      <span>Ration &amp; Ramadan hampers</span>
+    </div>
+
+    <div style="margin-top:9mm">
+      <div class="eyebrow">Reference packages</div>
+      <h2 class="sec" style="font-size:22pt">Four starting points. <em>Everything is adjustable.</em></h2>
+      <p class="lede" style="margin-top:3mm;max-width:150mm">These are the hampers we ran for our clients last season — a ready reference for procurement teams. Contents, pack sizes, brands, quantity and branding can all move around your budget.</p>
+    </div>
+
+    <div class="pkgs">
+      <div class="pkg">
+        <div class="top">
+          <div class="nm"><small>Package</small>01</div>
+          <div class="cnt"><b>09</b>items</div>
+        </div>
+        <ul>
+          <li>Super Fine Aata <i>5 Kg</i></li>
+          <li>Basmati Rice <i>1 Kg</i></li>
+          <li>Cooking Oil <i>1 Ltr</i></li>
+          <li>Daal Chana <i>1 Kg</i></li>
+          <li>Kala Chana <i>0.5 Kg</i></li>
+          <li>Sugar <i>1 Kg</i></li>
+          <li>Red Chilli Powder <i>100 g</i></li>
+          <li>Salt <i>800 g</i></li>
+          <li>Vermicelli <i>100 g</i></li>
+        </ul>
+        <div class="quote"><span class="q">Call for Quote</span><span class="w">Rate on request</span></div>
+      </div>
+
+      <div class="pkg">
+        <div class="top">
+          <div class="nm"><small>Package</small>02</div>
+          <div class="cnt"><b>13</b>items</div>
+        </div>
+        <ul>
+          <li>Super Fine Aata <i>5 Kg</i></li>
+          <li>Basmati Rice <i>2 Kg</i></li>
+          <li>Cooking Oil <i>1 Ltr</i></li>
+          <li>Besan <i>1 Kg</i></li>
+          <li>Daal Chana <i>1 Kg</i></li>
+          <li>Kala Chana <i>0.5 Kg</i></li>
+          <li>Sugar <i>1 Kg</i></li>
+          <li>Tea <i>80 g</i></li>
+          <li>Red Chilli Powder <i>100 g</i></li>
+          <li>Dates <i>200 g</i></li>
+          <li>Rooh Afza <i>425 ml</i></li>
+          <li>Salt <i>800 g</i></li>
+          <li>Vermicelli <i>100 g</i></li>
+        </ul>
+        <div class="quote"><span class="q">Call for Quote</span><span class="w">Rate on request</span></div>
+      </div>
+
+      <div class="pkg">
+        <div class="top">
+          <div class="nm"><small>Package</small>03</div>
+          <div class="cnt"><b>15</b>items</div>
+        </div>
+        <ul>
+          <li>Super Fine Aata <i>10 Kg</i></li>
+          <li>Basmati Rice <i>3 Kg</i></li>
+          <li>Cooking Oil <i>2 Ltr</i></li>
+          <li>Besan <i>1 Kg</i></li>
+          <li>Daal Chana <i>1 Kg</i></li>
+          <li>Kala Chana <i>1 Kg</i></li>
+          <li>Sugar <i>2 Kg</i></li>
+          <li>Tea <i>170 g</i></li>
+          <li>Red Chilli Powder <i>100 g</i></li>
+          <li>Dhaniya Powder <i>100 g</i></li>
+          <li>Chaat Masala <i>100 g</i></li>
+          <li>Dates <i>200 g</i></li>
+          <li>Rooh Afza <i>800 ml</i></li>
+          <li>Salt <i>800 g</i></li>
+          <li>Vermicelli <i>100 g</i></li>
+        </ul>
+        <div class="quote"><span class="q">Call for Quote</span><span class="w">Rate on request</span></div>
+      </div>
+
+      <div class="pkg">
+        <div class="top">
+          <div class="nm"><small>Package</small>04</div>
+          <div class="cnt"><b>17</b>items</div>
+        </div>
+        <ul>
+          <li>Super Fine Aata <i>10 Kg</i></li>
+          <li>Basmati Rice <i>5 Kg</i></li>
+          <li>Cooking Oil <i>5 Ltr</i></li>
+          <li>Besan <i>1 Kg</i></li>
+          <li>Daal Chana <i>1 Kg</i></li>
+          <li>Daal Moong <i>1 Kg</i></li>
+          <li>Kala Chana <i>1 Kg</i></li>
+          <li>Sugar <i>2 Kg</i></li>
+          <li>Tea <i>170 g</i></li>
+          <li>Red Chilli Powder <i>100 g</i></li>
+          <li>Dhaniya Powder <i>100 g</i></li>
+          <li>Haldi Powder <i>100 g</i></li>
+          <li>Chaat Masala <i>100 g</i></li>
+          <li>Dates <i>200 g</i></li>
+          <li>Rooh Afza <i>800 ml</i></li>
+          <li>Salt <i>800 g</i></li>
+          <li>Vermicelli <i>100 g</i></li>
+        </ul>
+        <div class="quote"><span class="q">Call for Quote</span><span class="w">Rate on request</span></div>
+      </div>
+    </div>
+
+    <div class="note"><b>Rates are not printed by design.</b> Grocery is a live market — flour, rice, oil and sugar move week to week. Share your quantity, pack preference and delivery window, and we will issue a current written quotation against the exact specification.</div>
+
+    <div class="rfoot"><span><b>Zidane Corporation</b> · Wholesale Solutions · Karachi</span><span class="pnum">04</span></div>
+  </div>
+</section>
+
+<!-- ============ PAGE 5 — CUSTOM HAMPER + CONTACT ============ -->
+<section class="page">
+  <div class="pad">
+    <div class="rhead">
+      <img src="zidane-wordmark.png" alt="Zidane">
+      <span>Custom hampers &amp; how to order</span>
+    </div>
+
+    <div style="margin-top:8mm">
+      <div class="eyebrow">Built to requirement</div>
+      <h2 class="sec">Or tell us your list —<br><em>we build the hamper around it.</em></h2>
+      <div class="rule"></div>
+      <p class="lede">Most of our programs are not off-the-shelf. Give us a headcount and a target per bag, and we work backwards into an item mix that fits. Send it however you have it — Excel, PDF RFQ, a WhatsApp list, even a photo of a handwritten sheet.</p>
+    </div>
+
+    <div class="cust">
+      <div>
+        <div class="eyebrow muted">What you control</div>
+        <ul class="dial" style="margin-top:3mm">
+          <li><span class="k">People</span><span class="v">Number of bags or households to be covered</span></li>
+          <li><span class="k">Budget</span><span class="v">Target cost per bag, or total program budget</span></li>
+          <li><span class="k">Contents</span><span class="v">Item mix, pack sizes, add or remove categories</span></li>
+          <li><span class="k">Brands</span><span class="v">Approved brands, or equivalent-quality sourcing</span></li>
+          <li><span class="k">Branding</span><span class="v">Plain, Zidane or your own branded sack / carton</span></li>
+          <li><span class="k">Delivery</span><span class="v">Locations, dates and distribution plan</span></li>
+        </ul>
+      </div>
+
+      <div class="howbox">
+        <h4>How to order</h4>
+        <ol>
+          <li>Share your item list, pack sizes and quantity</li>
+          <li>Receive rates, stock status and lead time</li>
+          <li>Confirm contents, branding and delivery schedule</li>
+          <li>Packing &amp; dispatch from our Karachi warehouse</li>
+        </ol>
+        <p style="font-size:8pt;color:rgba(255,255,255,.75);margin-top:5mm;line-height:1.6;">Programs run from 50 bags to 500+ hampers, with documentation suited to institutional and donor reporting where required.</p>
+      </div>
+    </div>
+
+    <div class="cta">
+      <span class="gl"></span>
+      <h3>Let's price your program.</h3>
+      <p>Send the requirement — we will come back with a written quotation, stock position and a realistic delivery date.</p>
+      <div class="grid">
+        <div><div class="k">WhatsApp</div><div class="v">0339-2639315</div></div>
+        <div><div class="k">UAN</div><div class="v">021 111 ZIDANE<br>(943263)</div></div>
+        <div><div class="k">Email</div><div class="v">sales@zidane.com.pk</div></div>
+      </div>
+    </div>
+
+    <div class="endmark">
+      <img src="zidane-wordmark.png" alt="Zidane Wholesale Solutions">
+      <div class="t">B-55, Sector 31-D, PNT Society, Korangi, Karachi<br>www.zidane.com.pk</div>
+    </div>
+
+    <div class="rfoot" style="margin-top:4mm"><span><b>Zidane Corporation</b> · Wholesale Solutions · Karachi</span><span class="pnum">05</span></div>
+  </div>
+</section>
+
+</body>
+</html>
