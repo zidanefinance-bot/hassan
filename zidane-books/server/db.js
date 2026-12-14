@@ -10,6 +10,20 @@ import { dirname } from "node:path";
 import { setupAccounts } from "./ledger.js";
 import { setupRation } from "./ration.js";
 
+// the users table's role list is a CHECK constraint: SQLite can't change one in place, so an older table is rebuilt
+// (same rows and ids; foreign keys are off meanwhile so the tables pointing at users keep their rows)
+function allowInternRole(db) {
+  const sql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'").get()?.sql || "";
+  if (sql.includes("'intern'")) return;
+  db.exec("PRAGMA foreign_keys = OFF");
+  try {
+    db.exec("BEGIN");
+    db.exec(sql.replace(/CREATE TABLE (IF NOT EXISTS )?"?users"?/, "CREATE TABLE users_new").replace("'accounts')", "'accounts','intern')"));
+    db.exec("INSERT INTO users_new SELECT * FROM users; DROP TABLE users; ALTER TABLE users_new RENAME TO users;");
+    db.exec("COMMIT");
+  } catch (e) { db.exec("ROLLBACK"); throw e; } finally { db.exec("PRAGMA foreign_keys = ON"); }
+}
+
 export function openDb(file = process.env.DB_FILE || "data/zidane-books.db") {
   if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
@@ -23,6 +37,7 @@ export function openDb(file = process.env.DB_FILE || "data/zidane-books.db") {
   if (hasTables && version > SCHEMA_VERSION) throw new Error(`${file} was made by a newer version of Zidane Books (schema ${version}). Update the app first.`);
   db.exec(SCHEMA);
   db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+  allowInternRole(db);
   // tax withheld at source on a payment (income tax / sales tax), added after schema 5
   const payCols = db.prepare("PRAGMA table_info(payments)").all().map((c) => c.name);
   // a supplier bill's lines can each belong to a different Job (one bill for two POs' goods)
@@ -143,7 +158,7 @@ const SCHEMA = `
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-  password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('director','sales','operations','purchaser','accounts')),
+  password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('director','sales','operations','purchaser','accounts','intern')),
   active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS sessions (

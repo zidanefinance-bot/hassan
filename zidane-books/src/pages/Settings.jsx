@@ -7,8 +7,9 @@ const ROLE_INFO = {
   operations: "Jobs to fulfil, procurement, suppliers, purchases, supplier bills, freight and direct costs. Can't see selling rates or customer invoices",
   purchaser: "What to buy today, mark bought / from stock, record purchases. No customer rates, no money",
   accounts: "Verify invoices and bills, receive payments, pay suppliers, expenses and financial reports. Doesn't re-enter Sales or Operations data",
+  intern: "View & print only: opens Jobs, quotes, DCs and invoices to print, download or share. Can't create, change or delete anything. No payments, balances, costs, profit or reports",
 };
-const ROLE_LABEL = { director: "Director", sales: "Sales", operations: "Operations", purchaser: "Field Purchaser", accounts: "Accounts" };
+const ROLE_LABEL = { director: "Director", sales: "Sales", operations: "Operations", purchaser: "Field Purchaser", accounts: "Accounts", intern: "Intern (view & print)" };
 
 function Users() {
   const state = useLoad("/users");

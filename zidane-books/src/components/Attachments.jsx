@@ -32,11 +32,11 @@ export default function Attachments({ entity, id, labels = [] }) {
     <section className="card no-print attach">
       <div className="row-between">
         <h3>Attachments {list.length > 0 && <span className="muted">({list.length})</span>}</h3>
-        <div className="actions">
+        {!can("readonly") && <div className="actions">
           {labels.length > 0 && <select value={label} onChange={(e) => setLabel(e.target.value)} aria-label="What is it">{labels.map((l) => <option key={l}>{l}</option>)}<option value="">Other</option></select>}
           <button className="btn sm" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Uploading…" : "+ Attach file / photo"}</button>
           <input ref={input} type="file" multiple accept="image/*,application/pdf,.csv,.xlsx,.xls,.docx" hidden onChange={(e) => e.target.files.length && upload([...e.target.files])} />
-        </div>
+        </div>}
       </div>
       {list.length === 0 ? <p className="muted small">No files yet. Photos and PDFs up to 10 MB.</p> : (
         <ul className="files">

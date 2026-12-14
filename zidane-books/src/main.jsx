@@ -55,13 +55,13 @@ const NAV = [
   { to: "/expenses", label: "Expenses", icon: "₨", any: ["expenses"] },
   { to: "/accounts", label: "Chart of Accounts", icon: "☰", any: ["reports.finance"] },
   { to: "/journals", label: "Journal & Transfers", icon: "⇄", any: ["reports.finance"] },
-  { group: "Business", any: ["reports.finance", "sales.read", "admin"] },
-  { to: "/reports", label: "Reports", icon: "▲", any: ["reports.finance", "sales.read"] },
+  { group: "Business", any: ["reports.finance", "sales.read", "admin"], none: ["readonly"] },
+  { to: "/reports", label: "Reports", icon: "▲", any: ["reports.finance", "sales.read"], none: ["readonly"] },
   { to: "/activity", label: "Approvals & activity", icon: "✔", any: ["admin"] },
   { to: "/settings", label: "Settings", icon: "⚙", any: ["admin"] },
   { group: "You" },
   { to: "/account", label: "My account & app", icon: "☻" },
-  { to: "/activity", label: "My delete requests", icon: "✔", none: ["admin"] },
+  { to: "/activity", label: "My delete requests", icon: "✔", none: ["admin", "readonly"] },
 ];
 
 // cheques given to suppliers that fall due within 7 days (or are past): a red count on the menu, every page
@@ -122,7 +122,7 @@ function Shell() {
           <NavLink className="user" to="/account" title="My account"><div className="avatar">{user.name[0]}</div><div><b>{user.name}</b><small>{user.role_label}</small></div></NavLink>
           <button className="btn ghost signout" onClick={logout} title="Sign out"><span className="so-text">Sign out</span><span className="so-icon" aria-hidden>⏻</span></button>
         </header>
-        <Assistant />
+        {!can("readonly") && <Assistant />}
         <main className="content">
           <Routes>
             <Route path="/" element={<Dashboard />} />

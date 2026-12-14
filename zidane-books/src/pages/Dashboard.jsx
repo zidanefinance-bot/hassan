@@ -102,6 +102,35 @@ function Queue({ q }) {
   );
 }
 
+// Intern (view & print): no figures at all, just where to go and how to print
+const INTERN_LINKS = [
+  ["/jobs", "▣", "Jobs", "Packing sheet print karo"],
+  ["/delivery-challans", "⇥", "Delivery Challans", "DC print karo"],
+  ["/invoices", "▤", "Invoices", "Invoice print karo"],
+  ["/quotes", "✎", "Quotes", "Quotation print karo"],
+];
+function InternHome({ user }) {
+  return (
+    <>
+      <PageHead title={`Assalam o Alaikum, ${user.name.split(" ")[0]}`} sub="Aap yahan documents dekh aur print kar sakte hain. Kuch badal nahi sakte, to befikr ho kar dekhein." />
+      <div className="intern-links">
+        {INTERN_LINKS.map(([to, icon, label, hint]) => (
+          <Link key={to} to={to} className="card intern-link"><span className="intern-icon">{icon}</span><b>{label}</b><small className="muted">{hint}</small></Link>
+        ))}
+      </div>
+      <section className="card">
+        <h3>Print kaise karein</h3>
+        <ol className="intern-steps">
+          <li>Upar se list kholo (jaise <b>Delivery Challans</b>), ya upar search mein number likho (jaise DC-00091).</li>
+          <li>Document kholo, phir <b>Print / PDF</b> dabao. Job ki packing list ke liye Job kholo aur <b>🖨 Packing sheet</b> dabao.</li>
+          <li>WhatsApp pe bhejna ho to <b>Share</b> dabao.</li>
+        </ol>
+        <p className="muted small">Koi galti nazar aaye to khud theek na karein: manager ko batayein.</p>
+      </section>
+    </>
+  );
+}
+
 // each director chooses their home: the full one below, or the finance one (remembered per login)
 export default function Dashboard() {
   const { user, can } = useAuth();
@@ -109,6 +138,7 @@ export default function Dashboard() {
   const [view, setView] = useState(null);
   const chosen = view || settings.data?.homeViews?.[user.id] || "full";
   const choose = async (v) => { setView(v); await api("/me/home-view", { method: "POST", body: { view: v } }).catch(() => {}); };
+  if (can("readonly")) return <InternHome user={user} />;
   if (can("reports.finance") && settings.loading && !view) return null;
   if (can("reports.finance") && chosen === "finance") return <FinanceHome user={user} onFullView={() => choose("full")} />;
   return <FullHome onFinanceView={can("reports.finance") ? () => choose("finance") : null} />;

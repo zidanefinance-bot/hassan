@@ -5,7 +5,7 @@ import cookieParser from "cookie-parser";
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { authMiddleware, can, canLinkApps, checkPassword, createApiKey, createSession, hashPassword, requirePerm, requireUser, ROLE_LABELS, ROLES } from "./auth.js";
+import { authMiddleware, can, canLinkApps, isReadOnly, checkPassword, createApiKey, createSession, hashPassword, requirePerm, requireUser, ROLE_LABELS, ROLES } from "./auth.js";
 import * as TG from "./telegram.js";
 import * as PUSH from "./push.js";
 import * as B from "./books.js";
@@ -57,7 +57,7 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
   const cans = (req) => (p) => can(req.user, p);
   // who may see money (payments, balances, paid/overdue) for a side: Accounts and directors always; Sales for customers,
   // since they chase collections. Operations and purchasers see what was bought, not what was paid.
-  const seesMoney = (user, side) => can(user, "money") || can(user, "admin") || (side === "customer" && can(user, "sales.read"));
+  const seesMoney = (user, side) => !isReadOnly(user) && (can(user, "money") || can(user, "admin") || (side === "customer" && can(user, "sales.read")));
   const SIDE = { quote: "customer", invoice: "customer", dc: "customer", credit_note: "customer", po: "supplier", bill: "supplier", vendor_credit: "supplier" };
   // selling rate is Sales/Accounts/Director only; purchase cost is Operations/Accounts/Director only
   const shapeItem = (req, i) => {
@@ -96,6 +96,15 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     res.clearCookie("zb_session").json({ ok: true });
   });
   api.use(requireUser);
+  // Intern (view & print): every change is refused here, whatever button or link it came from; money reports too
+  const READONLY_WRITES = /^\/(auth\/(logout|password)|notifications\/read|push\/(subscribe|unsubscribe|test))$/;
+  const READONLY_HIDDEN = /^\/(reports\/(?!home$)|contacts\/\d+\/(statement|open-documents)|overdue-report|payments|pdcs|loans|expenses|accounts|journals|settings$)/;
+  api.use((req, _res, next) => {
+    if (!isReadOnly(req.user)) return next();
+    if (req.method !== "GET" && req.method !== "HEAD" && !READONLY_WRITES.test(req.path)) return next(httpError(403, "Intern access is view & print only. Ask a manager to make this change."));
+    if (READONLY_HIDDEN.test(req.path)) return next(httpError(403, "Not available for intern access"));
+    next();
+  });
   api.use((req, _res, next) => {
     if (!req.viaApi) return next();
     const route = `${req.method} ${req.path}`;
@@ -856,7 +865,12 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
 
   // ---- reports
   const range = (req) => [req.query.from || today().slice(0, 8) + "01", req.query.to || today()];
-  api.get("/reports/home", (req, res) => { const [from, to] = range(req); res.json(R.home(db, req.user, cans(req), { from, to })); });
+  api.get("/reports/home", (req, res) => {
+    const [from, to] = range(req);
+    // an intern's home carries no figures (receivables, orders in hand, credit limits): only their own activity
+    const c = isReadOnly(req.user) ? () => false : cans(req);
+    res.json(R.home(db, req.user, c, { from, to }));
+  });
   api.get("/reports/finance", requirePerm("reports.finance"), (_req, res) => res.json(financeHome(db)));
   // each director picks their own home: the full one, or the finance one (kept per login, on every device)
   api.post("/me/home-view", requirePerm("reports.finance"), (req, res) => {

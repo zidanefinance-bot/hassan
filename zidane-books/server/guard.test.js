@@ -76,3 +76,41 @@ test("edits and deletes need a reason; only a director deletes, others ask for a
     server.close();
   }
 });
+
+test("intern (view & print): opens and prints documents, changes nothing, sees no money", async () => {
+  const { openDb } = await import("./db.js");
+  const { createApp } = await import("./app.js");
+  const { ensureAdmin, seedDemo } = await import("./seed.js");
+  const { hashPassword } = await import("./auth.js");
+  const db = openDb(":memory:"); ensureAdmin(db); seedDemo(db);
+  db.prepare("INSERT INTO users (name, email, role, password_hash) VALUES ('New Intern', 'intern@x.pk', 'intern', ?)").run(hashPassword("intern12345"));
+  const server = createApp(db, { uploadDir: "/tmp" }).listen(0);
+  const base = `http://localhost:${server.address().port}/api`;
+  try {
+    const login = await fetch(`${base}/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "intern@x.pk", password: "intern12345" }) });
+    const cookie = login.headers.get("set-cookie").split(";")[0];
+    const call = (m, p, body) => fetch(base + p, { method: m, headers: { cookie, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+    const dc = db.prepare("SELECT id FROM documents WHERE kind = 'dc' LIMIT 1").get().id;
+    const inv = db.prepare("SELECT id, contact_id FROM documents WHERE kind = 'invoice' LIMIT 1").get();
+    const job = db.prepare("SELECT id FROM jobs LIMIT 1").get().id;
+    // can open and print
+    for (const p of ["/jobs", `/jobs/${job}`, `/documents/${dc}`, `/documents/${inv.id}`, `/documents/${dc}/pdf`, `/jobs/${job}/packing-sheet.pdf`]) {
+      const r = await call("GET", p); assert.equal(r.status, 200, p);
+    }
+    // invoice opens without its payments / balance
+    const view = await (await call("GET", `/documents/${inv.id}`)).json();
+    assert.equal(view.money_hidden, true);
+    assert.equal(view.balance, undefined);
+    // nothing can change
+    for (const [m, p, b] of [["POST", "/documents", { kind: "quote", contact_id: inv.contact_id, lines: [] }], ["PUT", `/documents/${dc}`, {}], ["DELETE", `/documents/${dc}`], ["POST", `/documents/${dc}/status`, { status: "void" }], ["POST", "/contacts", { type: "customer", name: "x" }], ["POST", "/comments", { body: "hi" }], ["POST", "/api-keys", { name: "k" }]]) {
+      const r = await call(m, p, b); assert.equal(r.status, 403, `${m} ${p}`);
+    }
+    // no money reports, statements or figures on home
+    for (const p of ["/reports/receivables", `/contacts/${inv.contact_id}/statement`, "/payments?type=received", "/expenses"]) assert.equal((await call("GET", p)).status, 403, p);
+    const home = await (await call("GET", "/reports/home")).json();
+    assert.equal(home.kpis.receivables, undefined);
+    assert.equal(home.kpis.orders_in_hand, undefined);
+    // can still log out and change their own password
+    assert.equal((await call("POST", "/auth/password", { current: "intern12345", next: "intern-new-pass1" })).status, 200);
+  } finally { server.close(); }
+});

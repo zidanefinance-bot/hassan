@@ -34,11 +34,15 @@ export const ROLES = {
   operations: ["ops.read", "ops.write", "buy", "items.write", "cost.view"],
   purchaser: ["ops.read", "buy", "cost.view"],
   accounts: ["sales.read", "ops.read", "money", "verify", "expenses", "items.write", "price.view", "cost.view", "profit.view", "reports.finance"],
+  // a new intern: opens Jobs, quotes, DCs and invoices to print or share them. Changes nothing (the server refuses every
+  // write), sees no money (payments, balances, receivables, reports), no costs, no margins, no suppliers.
+  intern: ["sales.read", "price.view", "readonly"],
 };
-export const ROLE_LABELS = { director: "Director", sales: "Sales", operations: "Operations", purchaser: "Field Purchaser", accounts: "Accounts" };
+export const ROLE_LABELS = { director: "Director", sales: "Sales", operations: "Operations", purchaser: "Field Purchaser", accounts: "Accounts", intern: "Intern (view & print)" };
 export const can = (user, perm) => Boolean(user && ROLES[user.role]?.includes(perm));
 // Telegram alerts and personal API keys (bots): not for Operations. (A field purchaser keeps Telegram: bill photos from the market.)
-export const canLinkApps = (user) => Boolean(user && ROLES[user.role] && user.role !== "operations");
+export const canLinkApps = (user) => Boolean(user && ROLES[user.role] && !["operations", "intern"].includes(user.role));
+export const isReadOnly = (user) => can(user, "readonly");
 
 // Personal API keys (for an assistant bot such as OpenClaw). Only work while a director has switched them on in Settings,
 // act as the key's owner with that person's role, and are limited to reading and drafting (see API_ALLOWED in app.js).

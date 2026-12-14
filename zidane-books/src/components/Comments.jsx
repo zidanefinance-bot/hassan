@@ -2,7 +2,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { api, useAuth, useLoad, useToast } from "../lib.jsx";
 
-const ROLE = { director: "Director", sales: "Sales", operations: "Operations", purchaser: "Purchaser", accounts: "Accounts" };
+const ROLE = { director: "Director", sales: "Sales", operations: "Operations", purchaser: "Purchaser", accounts: "Accounts", intern: "Intern" };
 const when = (at) => new Date(at + "Z").toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
 // show "@Name" in bold
