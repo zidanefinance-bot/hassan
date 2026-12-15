@@ -1,0 +1,68 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts-latin.css"><link rel="stylesheet" href="ar-fonts.css">
+<style>body{margin:0;background:transparent;}
+.wrap{width:700px;height:640px;position:relative;}
+</style></head><body>
+<div class="wrap">
+<svg id="box" width="700" height="640" viewBox="0 0 700 640" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+   <clipPath id="above"><path d="M0 0 H700 V228 L570 228 L380 300 L70 250 L0 250 Z"/></clipPath>
+   <linearGradient id="cardF" x1="0" y1="0" x2="1" y2="0">
+     <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ece4d8"/></linearGradient>
+   <linearGradient id="cardS" x1="0" y1="0" x2="1" y2="0">
+     <stop offset="0" stop-color="#d9cfc0"/><stop offset="1" stop-color="#c3b7a6"/></linearGradient>
+   <linearGradient id="inside" x1="0" y1="0" x2="0" y2="1">
+     <stop offset="0" stop-color="#4a3a2d"/><stop offset="1" stop-color="#8a7560"/></linearGradient>
+   <pattern id="gbox" width="120" height="120" patternUnits="userSpaceOnUse">
+     <path d="M106.00 60.00 L92.53 73.47 L92.53 92.53 L73.47 92.53 L60.00 106.00 L46.53 92.53 L27.47 92.53 L27.47 73.47 L14.00 60.00 L27.47 46.53 L27.47 27.47 L46.53 27.47 L60.00 14.00 L73.47 27.47 L92.53 27.47 L92.53 46.53 Z" fill="none" stroke="#c22a2f" stroke-width="1.4"/>
+     <path d="M0.0 -15.0 L15.0 0.0 L0.0 15.0 L-15.0 0.0 ZM120.0 -15.0 L135.0 0.0 L120.0 15.0 L105.0 0.0 ZM0.0 105.0 L15.0 120.0 L0.0 135.0 L-15.0 120.0 ZM120.0 105.0 L135.0 120.0 L120.0 135.0 L105.0 120.0 Z" fill="none" stroke="#c22a2f" stroke-width="1.4"/></pattern>
+   <filter id="sh" x="-30%" y="-30%" width="160%" height="160%">
+     <feDropShadow dx="-10" dy="16" stdDeviation="14" flood-color="#5a3a2a" flood-opacity=".3"/></filter>
+ </defs>
+
+ <!-- ground shadow -->
+ <ellipse cx="320" cy="578" rx="260" ry="26" fill="#6b4634" opacity=".26"/>
+
+ <g filter="url(#sh)">
+   <!-- interior -->
+   <polygon points="80,258 370,308 560,236 270,186" fill="url(#inside)"/>
+   <!-- goods -->
+   <g clip-path="url(#above)">
+     <image href="img/goods.png" x="108" y="112" width="400" height="173"/>
+   </g>
+   <!-- front face -->
+   <polygon points="70,250 380,300 380,560 70,510" fill="url(#cardF)"/>
+   <g transform="matrix(1,0.16129,0,1,70,250)">
+     <rect x="0" y="0" width="310" height="260" fill="url(#gbox)" opacity=".10"/>
+     <rect x="0" y="62" width="310" height="96" fill="#c22a2f"/>
+     <image href="img/zidane-wordmark.png" x="68" y="74" width="174" height="69"
+            style="filter:brightness(0) invert(1)" preserveAspectRatio="xMidYMid meet"/>
+     <text x="155" y="186" text-anchor="middle" font-family="Inter,sans-serif" font-size="13.5"
+           font-weight="700" letter-spacing="3.6" fill="#c22a2f">RAMZAN RATION HAMPER</text>
+     <text x="155" y="226" text-anchor="middle" font-family="'Aref Ruqaa',serif" font-size="30"
+           font-weight="700" fill="#1d1d1d" direction="rtl">رمضان كريم</text>
+     <rect x="104" y="238" width="102" height="2.5" fill="#c22a2f"/>
+     <rect x="0" y="40" width="310" height="2" fill="#c22a2f" opacity=".3"/>
+   </g>
+   <!-- right face -->
+   <polygon points="380,300 570,228 570,488 380,560" fill="url(#cardS)"/>
+   <g transform="matrix(1,-0.37895,0,1,380,300)">
+     <rect x="0" y="0" width="190" height="260" fill="url(#gbox)" opacity=".09"/>
+     <rect x="0" y="62" width="190" height="96" fill="#a8232a"/>
+     <text x="95" y="104" text-anchor="middle" font-family="Inter,sans-serif" font-size="21"
+           font-weight="800" letter-spacing="1.6" fill="#ffffff" opacity=".95">ZIDANE</text>
+     <text x="95" y="128" text-anchor="middle" font-family="Inter,sans-serif" font-size="8"
+           font-weight="700" letter-spacing="2.4" fill="#ffffff" opacity=".72">WHOLESALE SOLUTIONS</text>
+     <text x="95" y="196" text-anchor="middle" font-family="Inter,sans-serif" font-size="9"
+           font-weight="700" letter-spacing="2.4" fill="#9a4a46">RAMZAN HAMPER</text>
+   </g>
+   <!-- inner shadow under the rim -->
+   <path d="M70 250 L380 300 L380 330 L70 280 Z" fill="#000" opacity=".1"/>
+   <!-- rim thickness -->
+   <path d="M70 250 L380 300 L570 228 L560 224 L372 295 L78 247 Z" fill="#ffffff" opacity=".9"/>
+   <path d="M70 250 L380 300 L570 228" fill="none" stroke="#b9ab97" stroke-width="1.4"/>
+   <!-- subtle edge shading -->
+   <polygon points="380,300 570,228 570,488 380,560" fill="#3a2a1e" opacity=".1"/>
+ </g>
+</svg>
+</div></body></html>
