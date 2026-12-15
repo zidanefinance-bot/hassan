@@ -64,6 +64,35 @@ _Compiled: 15 Dec 2026 · Source: public web / PSX filings / company pages_
 
 ---
 
+---
+
+## D. Hassan ki named companies (round 2)
+
+| # | Company | Name | Title | Confidence |
+|---|---------|------|-------|-----------|
+| 1 | AGI Denim (Artistic Garments Industries) | Javed Ahmed | CEO / Owner | High |
+| 2 | AGI Denim | Ahmed Javed | Executive Director | Medium-High |
+| 3 | AGI Denim | Hasan Javed | Executive Director | Medium |
+| 4 | Brookes Pharma (Pvt) Ltd | Omar Khan | CEO | Medium-High |
+| 5 | Brookes Pharma (Pvt) Ltd | Abdul Haseeb Khan | Founder & Chairman | Medium-High |
+| 6 | Brookes Pharma (Pvt) Ltd | M. Farrukh Mirza | CFO | Medium |
+| 7 | U&I Garments / J. Junaid Jamshed | Sohail Hamid Khan | Chairman, Owner & CEO | Medium-High |
+| 8 | Rajby Textiles | Daniyal Saleem | CEO | Medium |
+| 9 | Rajby Industries | Nafees Sultan | Owner | Low — aggregator only |
+| 10 | Sapphire Textile Mills | Nadeem Abdullah | CEO | Medium |
+
+**Notes:**
+- "Brookes" Karachi mein **pharma** company hai (Korangi Industrial Area), textile nahi — confirm karein ke aapka matlab yahi tha.
+- Rajby: "Rajby Industries" aur "Rajby Textiles" alag entities ho sakti hain. SECP registry / rajby.com se confirm karna behtar.
+- AGI Denim family-run hai (Javed / Ahmed Javed / Hasan Javed / Aisha Javed) — titles sources mein aapas mein ghoomte hain.
+
+---
+
+## Apollo plan status (15 Dec 2026)
+- Account: **Free plan** → people search, company search aur AI agent endpoints **blocked**.
+- Sirf **enrichment** available. Credits: **99 remaining** (100 mein se 1 use).
+- Workflow: naam public sources se → Apollo enrichment se email (1 credit per match).
+
 ## Next steps
 1. **Apollo re-authorize karein** (claude.ai → Settings → Connectors → Apollo) — phir in naamon par bulk enrich.
 2. Jab tak: "To verify" rows ke liye PSX annual reports (dps.psx.com.pk) aur company leadership pages se confirm.
