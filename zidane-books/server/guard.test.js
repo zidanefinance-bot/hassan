@@ -114,3 +114,35 @@ test("intern (view & print): opens and prints documents, changes nothing, sees n
     assert.equal((await call("POST", "/auth/password", { current: "intern12345", next: "intern-new-pass1" })).status, 200);
   } finally { server.close(); }
 });
+
+test("invoice + customer PO in one PDF: the PO's PDF pages and photos follow the invoice", async () => {
+  const { openDb } = await import("./db.js");
+  const B = await import("./books.js");
+  const { ensureAdmin, seedDemo } = await import("./seed.js");
+  const { documentPdf } = await import("./pdf.js");
+  const PO = await import("./poMerge.js");
+  const { PDFDocument } = await import("pdf-lib");
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const db = openDb(":memory:"); ensureAdmin(db); seedDemo(db);
+  const dir = mkdtempSync(join(tmpdir(), "po-"));
+  const inv = db.prepare("SELECT * FROM documents WHERE kind = 'invoice' AND job_id IS NOT NULL LIMIT 1").get();
+  // a 2-page PO PDF on the Job, a photo on the invoice, an unreadable file, and the same PDF again on the quote
+  const po = await PDFDocument.create(); po.addPage(); po.addPage(); writeFileSync(join(dir, "po.pdf"), await po.save());
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  writeFileSync(join(dir, "po.png"), png);
+  const add = (entity, id, file, mime, label = "Customer PO") => db.prepare("INSERT INTO attachments (entity, entity_id, filename, mime, size, path, label) VALUES (?, ?, ?, ?, 1, ?, ?)").run(entity, id, file, mime, file, label);
+  add("job", inv.job_id, "po.pdf", "application/pdf");
+  add("document", inv.id, "po.png", "image/png");
+  add("document", inv.id, "gate.pdf", "application/pdf", "Submission receipt"); // not a PO: left out
+  const quote = db.prepare("SELECT quote_id FROM jobs WHERE id = ?").get(inv.job_id).quote_id;
+  if (quote) add("document", quote, "po.pdf", "application/pdf");
+  assert.equal(PO.customerPoFiles(db, inv).length, 2, "the PDF once and the photo");
+  const base = await documentPdf(db, inv.id);
+  const pages = (await PDFDocument.load(base.buffer)).getPageCount();
+  const merged = await PDFDocument.load(await PO.invoiceWithPo(db, dir, inv, base.buffer));
+  assert.equal(merged.getPageCount(), pages + 2 + 1);
+  assert.deepEqual(PO.customerPoFiles(db, db.prepare("SELECT * FROM documents WHERE kind = 'dc' LIMIT 1").get()), [], "invoices only");
+  void B;
+});

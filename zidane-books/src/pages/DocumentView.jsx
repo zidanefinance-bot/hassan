@@ -206,6 +206,7 @@ export default function DocumentView({ kind }) {
             )}
             {kind === "bill" && can("money") && d.status === "open" && d.balance > 0 && <button className="btn" onClick={() => setModal("pdc")}>Give PDC cheque</button>}
             <button className="btn" onClick={() => window.print()}>Print / PDF</button>
+            {kind === "invoice" && d.customer_po_files > 0 && <a className="btn" href={`/api/documents/${d.id}/pdf?with_po=1`} target="_blank" rel="noreferrer" title="One PDF: the invoice, then the customer's PO, to print both together">🖨 Invoice + Customer PO</a>}
             <ShareButton url={`/api/documents/${d.id}/pdf`} title={`${KIND[kind].label} ${d.number}`} text={`${KIND[kind].label} ${d.number} · ${d.contact?.name || ""}`} />
             {writer && !["draft", "void", "enquiry"].includes(d.status) && <button className="btn" onClick={() => setModal("email")}>Email</button>}
             {phone && <a className="btn wa-btn" href={`https://wa.me/${phone}?text=${encodeURIComponent(waText(d, company))}`} target="_blank" rel="noreferrer">WhatsApp</a>}

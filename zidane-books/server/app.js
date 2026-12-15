@@ -1,5 +1,6 @@
 // HTTP API. Every route except login needs a signed-in user, and each one checks the role's caps (auth.js).
 // Hiding something in the UI is never the only protection: costs, selling rates and margins are stripped here.
+import * as PO from "./poMerge.js";
 import express from "express";
 import cookieParser from "cookie-parser";
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -467,6 +468,7 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
       refunds: isCredit ? db.prepare("SELECT * FROM refunds WHERE credit_id = ? ORDER BY id").all(d.id) : [],
       contact: db.prepare("SELECT * FROM contacts WHERE id = ?").get(d.contact_id),
       job_number: d.job_id ? db.prepare("SELECT number FROM jobs WHERE id = ?").get(d.job_id)?.number : null,
+      customer_po_files: PO.customerPoFiles(db, d).length,
       lines: db.prepare("SELECT l.id, l.item_id, l.description, l.qty, l.rate, l.discount_pct, l.tax_rate, l.amount, l.job_id, j.number AS job_number, i.name AS item_name, i.unit FROM document_lines l LEFT JOIN items i ON i.id = l.item_id LEFT JOIN jobs j ON j.id = l.job_id WHERE document_id = ? ORDER BY l.id").all(d.id),
       payments: db.prepare(`SELECT a.id AS allocation_id, a.amount, a.date AS applied_on, COALESCE(p.id, c.id) AS id, CASE WHEN p.id IS NULL THEN 'credit' ELSE 'payment' END AS source,
         COALESCE(p.number, c.number) AS number, COALESCE(p.date, c.date) AS date, COALESCE(p.mode, CASE c.kind WHEN 'credit_note' THEN 'credit note' ELSE 'vendor credit' END) AS mode, COALESCE(p.reference, c.reference) AS reference, c.kind AS credit_kind
@@ -555,9 +557,13 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
   api.get("/documents/:id/pdf", async (req, res) => {
     const d = loadDoc(req, DOC_READ);
     const p = await documentPdf(db, d.id);
+    // ?with_po=1: the customer's PO files follow the invoice in the same PDF, to print both at once
+    const withPo = req.query.with_po && d.kind === "invoice" && PO.customerPoFiles(db, d).length > 0;
+    const buffer = withPo ? await PO.invoiceWithPo(db, uploadDir, d, p.buffer) : p.buffer;
+    const filename = withPo ? p.filename.replace(/\.pdf$/, "-with-PO.pdf") : p.filename;
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `${req.query.download ? "attachment" : "inline"}; filename="${p.filename}"`);
-    res.send(p.buffer);
+    res.setHeader("Content-Disposition", `${req.query.download ? "attachment" : "inline"}; filename="${filename}"`);
+    res.send(buffer);
   });
   api.post("/documents/:id/clone", docAction(DOC_WRITE, (req) => ({ id: B.cloneDocument(db, req.user.id, id(req)) })));
   api.post("/documents/:id/convert", docAction(DOC_WRITE, (req) => ({ id: B.convertDocument(db, req.user.id, id(req)) })));
