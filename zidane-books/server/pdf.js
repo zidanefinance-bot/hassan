@@ -15,6 +15,7 @@ const rs = (n) => `Rs ${Number(n || 0).toLocaleString("en-PK", { minimumFraction
 const qty = (n) => Number(n || 0).toLocaleString("en-PK", { maximumFractionDigits: 2 });
 const date = (d) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "");
 
+export const COMPUTER_NOTE = "This is a computer-generated document and does not require a signature.";
 export function documentPdf(db, docId) {
   const d = db.prepare("SELECT * FROM documents WHERE id = ?").get(docId);
   const c = db.prepare("SELECT * FROM contacts WHERE id = ?").get(d.contact_id);
@@ -125,6 +126,11 @@ export function documentPdf(db, docId) {
       pdf.fontSize(8).fillColor(MUTED).text(t, x, y + 4);
     }
     if (d.signed_by_name) pdf.fontSize(9).fillColor(INK).text(`Signed by ${d.signed_by_name}${d.signed_at ? ` on ${date(String(d.signed_at).slice(0, 10))}` : ""}`, L, y - 18);
+  }
+  // every invoice: no signature needed (on the last page, above the footer; a new page if the content reaches it)
+  if (d.kind === "invoice") {
+    if (pdf.y > pdf.page.height - 110) pdf.addPage();
+    pdf.font("Helvetica-Oblique").fontSize(8.5).fillColor(INK).text(COMPUTER_NOTE, L, pdf.page.height - 86, { width: W, align: "center" });
   }
   if (footer) pdf.font("Helvetica").fontSize(8).fillColor(MUTED).text(footer, L, pdf.page.height - 70, { width: W, align: "center" });
   pdf.end();

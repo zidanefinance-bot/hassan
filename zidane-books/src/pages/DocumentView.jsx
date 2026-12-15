@@ -293,6 +293,7 @@ export default function DocumentView({ kind }) {
               </div>
             )}
             {isDc && d.notes && <p className="small">{d.notes}</p>}
+            {kind === "invoice" && <p className="computer-note small">This is a computer-generated document and does not require a signature.</p>}
             <footer className="paper-foot muted small">{settings.data?.invoiceFooter}</footer>
           </article>
 
