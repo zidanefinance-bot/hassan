@@ -53,7 +53,7 @@ export function documentPdf(db, docId) {
   pdf.fillColor(INK).font("Helvetica-Bold").fontSize(11).text(c.name, L, pdf.y + 2);
   // a DC goes to the Job's delivery location (store / plant), when it has one
   const at = isDc ? d.deliver_to || job?.delivery_location : null; // a DC for one of several delivery points prints that point
-  pdf.font("Helvetica").fontSize(9).fillColor(MUTED).text([at ? `At: ${at}` : null, c.company, at ? null : c.address, c.phone, c.ntn && `NTN ${c.ntn}`].filter(Boolean).join("\n"));
+  pdf.font("Helvetica").fontSize(9).fillColor(MUTED).text([at ? `At: ${at}` : null, c.company, at ? null : c.address, [c.phone, !isDc && c.email].filter(Boolean).join("  ·  "), [c.ntn && `NTN ${c.ntn}`, !isDc && c.strn && `STRN ${c.strn}`].filter(Boolean).join("  ·  ")].filter(Boolean).join("\n"));
   y = pdf.y + 16;
 
   // lines

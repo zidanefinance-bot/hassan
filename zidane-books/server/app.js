@@ -261,7 +261,7 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
       .all(c.id, c.type === "customer" ? "invoice" : "bill").map((d) => ({ ...d, paid: round2(d.paid), balance: round2(d.total - d.paid) })).filter((d) => d.balance > 0.001));
   });
   const num = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
-  const contactFields = (b) => [b.name, b.company || null, b.phone || null, b.email || null, b.address || null, b.ntn || null, Number(b.opening_balance) || 0, b.notes || null, num(b.payment_terms_days), num(b.credit_limit)];
+  const contactFields = (b) => [b.name, b.company || null, b.phone || null, b.email || null, b.address || null, b.ntn || null, Number(b.opening_balance) || 0, b.notes || null, num(b.payment_terms_days), num(b.credit_limit), b.strn || null];
   api.post("/contacts", (req, res) => {
     const b = req.body;
     if (!CONTACT_WRITE[b.type]) throw httpError(400, "Type must be customer or supplier");
@@ -269,7 +269,7 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     if (!b.name?.trim()) throw httpError(400, "Name is required");
     const same = db.prepare("SELECT name FROM contacts WHERE type = ? AND active = 1").all(b.type).find((c) => norm(c.name) === norm(b.name));
     if (same) throw httpError(400, `${same.name} is already in your ${b.type}s. Pick it from the list instead.`);
-    const r = db.prepare("INSERT INTO contacts (type, name, company, phone, email, address, ntn, opening_balance, notes, payment_terms_days, credit_limit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(b.type, ...contactFields(b));
+    const r = db.prepare("INSERT INTO contacts (type, name, company, phone, email, address, ntn, opening_balance, notes, payment_terms_days, credit_limit, strn) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(b.type, ...contactFields(b));
     if (b.type === "customer") db.prepare("UPDATE contacts SET wht_income_pct = ?, wht_sales_pct = ? WHERE id = ?").run(num(b.wht_income_pct), num(b.wht_sales_pct), Number(r.lastInsertRowid));
     B.log(db, req.user.id, "added", b.type, Number(r.lastInsertRowid), b.name);
     res.json({ id: Number(r.lastInsertRowid) });
@@ -278,7 +278,7 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     const c = db.prepare("SELECT * FROM contacts WHERE id = ?").get(id(req));
     if (!c) throw httpError(404, "Not found");
     need(req.user, CONTACT_WRITE[c.type]);
-    db.prepare("UPDATE contacts SET name=?, company=?, phone=?, email=?, address=?, ntn=?, opening_balance=?, notes=?, payment_terms_days=?, credit_limit=? WHERE id=?").run(...contactFields({ ...c, ...req.body }), c.id);
+    db.prepare("UPDATE contacts SET name=?, company=?, phone=?, email=?, address=?, ntn=?, opening_balance=?, notes=?, payment_terms_days=?, credit_limit=?, strn=? WHERE id=?").run(...contactFields({ ...c, ...req.body }), c.id);
     // the withholding this customer deducts by default (new Job lines take it)
     if ("wht_income_pct" in (req.body || {}) || "wht_sales_pct" in (req.body || {})) db.prepare("UPDATE contacts SET wht_income_pct = ?, wht_sales_pct = ? WHERE id = ?").run(num(req.body.wht_income_pct ?? c.wht_income_pct), num(req.body.wht_sales_pct ?? c.wht_sales_pct), c.id);
     res.json({ ok: true });

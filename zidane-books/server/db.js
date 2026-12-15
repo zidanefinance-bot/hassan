@@ -59,6 +59,14 @@ export function openDb(file = process.env.DB_FILE || "data/zidane-books.db") {
   if (!db.prepare("SELECT 1 FROM pragma_table_info('documents') WHERE name = 'dc_numbers'").get()) db.exec("ALTER TABLE documents ADD COLUMN dc_numbers TEXT");
   if (!db.prepare("SELECT 1 FROM pragma_table_info('inbox_messages') WHERE name = 'body_html'").get()) db.exec("ALTER TABLE inbox_messages ADD COLUMN body_html TEXT");
   if (!db.prepare("SELECT 1 FROM pragma_table_info('items') WHERE name = 'notes'").get()) db.exec("ALTER TABLE items ADD COLUMN notes TEXT");
+  // sales tax registration number of a customer / supplier (printed on invoices); it used to be typed into the notes
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('contacts') WHERE name = 'strn'").get()) {
+    db.exec("ALTER TABLE contacts ADD COLUMN strn TEXT");
+    for (const c of db.prepare("SELECT id, notes FROM contacts WHERE notes LIKE '%STRN%'").all()) {
+      const m = c.notes.match(/STRN\s*[:#-]?\s*([0-9][0-9-]{5,})/i);
+      if (m) db.prepare("UPDATE contacts SET strn = ?, notes = NULLIF(TRIM(TRIM(TRIM(REPLACE(notes, ?, '')), '|')), '') WHERE id = ?").run(m[1], m[0], c.id);
+    }
+  }
   // credit days on an invoice / bill: an invoice's due date counts from the day it's submitted to the customer
   if (!db.prepare("SELECT 1 FROM pragma_table_info('documents') WHERE name = 'credit_days'").get()) {
     db.exec("ALTER TABLE documents ADD COLUMN credit_days INTEGER");

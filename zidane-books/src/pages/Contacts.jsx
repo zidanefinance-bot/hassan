@@ -6,7 +6,7 @@ import Activity from "../components/Activity.jsx";
 import { api, Badge, Field, fmtDate, KIND, Loading, Modal, money, PageHead, Search, useAuth, useForm, useLoad, useToast } from "../lib.jsx";
 
 export function ContactForm({ type, initial, onClose, onSaved, presetName = "", preset = {} }) {
-  const [f, bind] = useForm(initial ? { ...initial, payment_terms_days: initial.payment_terms_days ?? "", credit_limit: initial.credit_limit ?? "", wht_income_pct: initial.wht_income_pct ?? "", wht_sales_pct: initial.wht_sales_pct ?? "" } : { type, name: presetName, company: "", phone: "", email: "", address: "", ntn: "", notes: "", opening_balance: "", payment_terms_days: "", credit_limit: "", ...preset });
+  const [f, bind] = useForm(initial ? { ...initial, payment_terms_days: initial.payment_terms_days ?? "", credit_limit: initial.credit_limit ?? "", wht_income_pct: initial.wht_income_pct ?? "", wht_sales_pct: initial.wht_sales_pct ?? "" } : { type, name: presetName, company: "", phone: "", email: "", address: "", ntn: "", strn: "", notes: "", opening_balance: "", payment_terms_days: "", credit_limit: "", ...preset });
   const [err, setErr] = useState("");
   const toast = useToast();
   const save = async (e) => {
@@ -23,7 +23,8 @@ export function ContactForm({ type, initial, onClose, onSaved, presetName = "", 
         <div className="row-2"><Field label="Name *"><input {...bind("name")} required autoFocus /></Field><Field label="Contact person / dept"><input {...bind("company")} /></Field></div>
         <div className="row-2"><Field label="Phone / WhatsApp"><input {...bind("phone")} placeholder="03xx xxxxxxx" /></Field><Field label="Email"><input type="email" {...bind("email")} /></Field></div>
         <Field label="Address"><textarea rows={2} {...bind("address")} /></Field>
-        <div className="row-2"><Field label="NTN / STRN"><input {...bind("ntn")} /></Field><Field label="Notes"><input {...bind("notes")} /></Field></div>
+        <div className="row-2"><Field label="NTN"><input {...bind("ntn")} /></Field><Field label="STRN (sales tax no.)"><input {...bind("strn")} /></Field></div>
+        <Field label="Notes"><input {...bind("notes")} /></Field>
         <div className="row-3">
           <Field label="Payment terms (days)" hint="Due date on new invoices/bills. Empty = company default"><input type="number" min="0" {...bind("payment_terms_days")} /></Field>
           {type === "customer" && <Field label="Credit limit (Rs)" hint="Above this, only a director can issue invoices"><input type="number" min="0" step="0.01" {...bind("credit_limit")} /></Field>}
@@ -156,7 +157,7 @@ export function ContactView() {
             <section className="card">
               <dl className="kv">
                 <dt>Phone</dt><dd>{c.phone || "—"}{c.phone && <a className="wa" href={`https://wa.me/${c.phone.replace(/\D/g, "").replace(/^0/, "92")}`} target="_blank" rel="noreferrer">WhatsApp</a>}</dd>
-                <dt>Email</dt><dd>{c.email || "—"}</dd><dt>Address</dt><dd>{c.address || "—"}</dd><dt>NTN</dt><dd>{c.ntn || "—"}</dd><dt>Notes</dt><dd>{c.notes || "—"}</dd>
+                <dt>Email</dt><dd>{c.email || "—"}</dd><dt>Address</dt><dd>{c.address || "—"}</dd><dt>NTN</dt><dd>{c.ntn || "—"}</dd><dt>STRN</dt><dd>{c.strn || "—"}</dd><dt>Notes</dt><dd>{c.notes || "—"}</dd>
               </dl>
             </section>
             {!c.money_hidden && <section className="card stat big"><small>{isCust ? "They owe you" : "You owe them"}</small><b className={outstanding > 0 ? "neg" : ""}>{money(outstanding)}</b>
