@@ -614,3 +614,4 @@ td.nowrap, .nowrap { white-space: nowrap; }
 .intern-icon { font-size: 28px; }
 .intern-steps { line-height: 1.9; padding-left: 20px; }
 .computer-note { text-align: center; font-style: italic; margin: 28px 0 4px; color: var(--ink, #1d2433); }
+.new-version { background: #1d2433; color: #fff; padding: 8px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; font-size: 14px; position: sticky; top: 0; z-index: 6; }

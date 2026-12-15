@@ -59,3 +59,24 @@ export async function disablePush() {
   await api("/push/unsubscribe", { method: "POST", body: { endpoint: sub.endpoint } }).catch(() => {});
   await sub.unsubscribe();
 }
+
+// A tab left open keeps running the old version after the server is updated (a single-page app only loads its code
+// once). Every few minutes, and when the tab comes back into view, compare the server's app file with ours.
+export function useNewVersion() {
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    const mine = [...document.scripts].map((s) => s.src.match(/\/assets\/index-[^/]+\.js/)?.[0]).find(Boolean);
+    if (!mine) return;
+    const check = () => fetch("/", { cache: "no-store" }).then((r) => r.text()).then((html) => {
+      const theirs = html.match(/\/assets\/index-[^"']+\.js/)?.[0];
+      if (theirs && theirs !== mine) setFresh(true);
+    }).catch(() => {});
+    const t = setInterval(check, 3 * 60e3);
+    const onShow = () => document.visibilityState === "visible" && check();
+    document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("focus", onShow);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", onShow); window.removeEventListener("focus", onShow); };
+  }, []);
+  return fresh;
+}

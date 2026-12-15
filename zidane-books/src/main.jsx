@@ -27,7 +27,7 @@ import Account from "./pages/Account.jsx";
 import Bell from "./components/Notifications.jsx";
 import Assistant from "./components/Assistant.jsx";
 import GlobalSearch from "./components/GlobalSearch.jsx";
-import { registerServiceWorker, useInstall } from "./pwa.js";
+import { registerServiceWorker, useInstall, useNewVersion } from "./pwa.js";
 
 const NAV = [
   { to: "/", label: "Home", icon: "⌂", end: true },
@@ -93,6 +93,7 @@ function LoanBadge() {
 function Shell() {
   const { user, logout, can, retry } = useAuth();
   const install = useInstall();
+  const newVersion = useNewVersion();
   const [open, setOpen] = React.useState(false);
   if (user === undefined) return <div className="empty">Loading…</div>;
   if (user === "offline") return (
@@ -112,6 +113,7 @@ function Shell() {
         </nav>
       </aside>
       <div className="main">
+        {newVersion && <div className="new-version no-print">Books ka naya version aa gaya hai. <button className="btn sm primary" onClick={() => window.location.reload()}>Refresh</button></div>}
         <header className="topbar">
           <button className="icon-btn menu" onClick={() => setOpen((o) => !o)} aria-label="Menu">☰</button>
           <BackButton />
