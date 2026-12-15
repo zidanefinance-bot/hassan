@@ -93,6 +93,31 @@ _Compiled: 15 Dec 2026 · Source: public web / PSX filings / company pages_
 - Sirf **enrichment** available. Credits: **99 remaining** (100 mein se 1 use).
 - Workflow: naam public sources se → Apollo enrichment se email (1 credit per match).
 
+---
+
+## E. Official company emails (browser se, publicly published)
+_Ye company ke apne published addresses hain — kisi fard ki personal email nahi._
+
+| Company | Email(s) | Phone | Head office |
+|---------|----------|-------|-------------|
+| Soorty Enterprises | contactus@soorty.com · communications@soorty.com | +92 21 3870 9084 | Plot 26, Sector 23, Korangi Industrial Area, Karachi 74900 |
+| AGI Denim | agi@artisticgarment.com · corporate@artisticgarment.com · info@agidenim.com | +92 21 3713 2233 | Plot 53, Sector 28, Korangi Industrial Area, Karachi 74900 |
+| Gul Ahmed Textile Mills | info@gulahmed.com (feedback) | +92 21 111 485 485 | Plot H-7, Landhi Industrial Area, Karachi |
+
+**Sites jo nahi khuleen:**
+- artisticmilliners.com — homepage blank aati hai (JS render fail), /contact aur /contact-us dono 404.
+- rajby.com — 502/503, teen koshishon mein nahi khuli.
+- brookespharma.com — 502/503, teen koshishon mein nahi khuli.
+
+## F. Gul Ahmed — poora board (company ki apni site se, confirmed)
+- Mr. Mohomed Bashir — Chairman
+- Mr. Zain Bashir — Vice Chairman / Executive Director
+- Mr. Mohammed Zaki Bashir — **Chief Executive Officer** / Director
+- Mr. Ziad Bashir — Non-Executive Director
+- Mr. Ehsan A. Malik — Non-Executive Director
+- Ms. Zeeba Ansar — Independent Non-Executive Director
+- Mr. Kamran Y. Mirza — Independent Non-Executive Director
+
 ## Next steps
 1. **Apollo re-authorize karein** (claude.ai → Settings → Connectors → Apollo) — phir in naamon par bulk enrich.
 2. Jab tak: "To verify" rows ke liye PSX annual reports (dps.psx.com.pk) aur company leadership pages se confirm.
