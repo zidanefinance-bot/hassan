@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Zidane — Ramadan Ration Hamper</title>
+<link rel="stylesheet" href="fonts-latin.css">
+<link rel="stylesheet" href="ar-fonts.css">
+<style>
+:root{--red:#c22a2f;--red-dk:#8d1c20;--paper:#f2ece4;--ink:#101010;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#555;}
+.art{position:relative;width:1080px;height:1350px;overflow:hidden;background:var(--paper);
+  font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink);}
+
+/* ---------- paper ---------- */
+.tex{position:absolute;inset:0;z-index:0;}
+.warm{position:absolute;inset:0;z-index:1;
+  background:radial-gradient(ellipse at 76% 26%,rgba(194,42,47,.14),transparent 58%),
+             radial-gradient(ellipse at 100% 100%,rgba(140,90,60,.16),transparent 55%);}
+.grain{position:absolute;inset:0;z-index:30;opacity:.05;pointer-events:none;
+  background-image:repeating-linear-gradient(0deg,#000 0 1px,transparent 1px 3px),
+                   repeating-linear-gradient(90deg,#000 0 1px,transparent 1px 4px);}
+
+/* ---------- right-side ornament ---------- */
+.archR{position:absolute;left:596px;right:-30px;top:132px;bottom:128px;z-index:2;}
+.archR svg{width:100%;height:100%;display:block;}
+.cres{position:absolute;left:810px;top:452px;z-index:3;}
+.vrt{position:absolute;right:30px;top:470px;z-index:4;writing-mode:vertical-rl;
+  font-size:10.5px;letter-spacing:.44em;text-transform:uppercase;font-weight:700;color:rgba(194,42,47,.55);}
+
+/* ---------- product ---------- */
+.hero{position:absolute;right:-62px;bottom:128px;width:662px;z-index:12;}
+.hero img{width:100%;height:auto;display:block;filter:drop-shadow(-22px 26px 34px rgba(90,40,30,.3));}
+.shadow{position:absolute;right:38px;bottom:118px;width:520px;height:44px;z-index:11;
+  background:radial-gradient(ellipse,rgba(80,35,28,.34),transparent 68%);}
+
+/* ---------- black editorial panel ---------- */
+.panel{position:absolute;left:0;top:0;width:566px;height:1350px;background:#101010;color:#fff;z-index:10;
+  padding:72px 108px 62px 70px;display:flex;flex-direction:column;}
+.panel .ptex{position:absolute;inset:0;opacity:.9;}
+.panel > *{position:relative;z-index:2;}
+.panel::after{content:'';position:absolute;right:0;top:0;bottom:0;width:5px;background:var(--red);z-index:3;}
+
+.mark{height:50px;width:auto;filter:brightness(0) invert(1);align-self:flex-start;}
+
+.cal{font-family:'Aref Ruqaa',serif;font-weight:700;font-size:94px;line-height:1.05;
+  direction:rtl;margin-top:62px;letter-spacing:0;}
+.calrow{display:flex;align-items:center;gap:16px;margin-top:30px;}
+.calrow .ln{width:52px;height:2px;background:var(--red);}
+.calrow .en{font-size:10.5px;letter-spacing:.42em;text-transform:uppercase;font-weight:700;color:rgba(255,255,255,.5);}
+
+h1{font-family:'Playfair Display',serif;font-size:40px;line-height:1.1;font-weight:600;margin-top:52px;letter-spacing:-.015em;}
+h1 em{font-style:italic;color:#e9565b;}
+.tagln{margin-top:13px;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;
+  color:rgba(255,255,255,.44);line-height:1.8;}
+
+.dear{font-family:'Playfair Display',serif;font-style:italic;font-weight:600;font-size:23px;color:#e9565b;margin-top:44px;}
+.body{margin-top:16px;font-size:13.5px;line-height:1.95;color:rgba(255,255,255,.6);}
+.body b{color:#fff;font-weight:600;}
+.sign{margin-top:22px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.34);font-weight:600;}
+
+.cta{margin-top:38px;align-self:flex-start;background:var(--red);color:#fff;
+  padding:15px 34px;border-radius:40px;font-size:11.5px;letter-spacing:.26em;
+  text-transform:uppercase;font-weight:700;padding-right:calc(34px - .26em);}
+
+.note{margin-top:34px;font-size:11.5px;line-height:1.85;color:rgba(255,255,255,.38);
+  padding-top:20px;border-top:1px solid rgba(255,255,255,.1);}
+.contacts{margin-top:auto;padding-top:26px;border-top:1px solid rgba(255,255,255,.14);}
+.contacts .row{display:flex;align-items:baseline;gap:14px;padding:6px 0;}
+.contacts .k{font-size:8.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--red);font-weight:700;width:74px;flex:none;}
+.contacts .v{font-size:13px;font-weight:500;color:rgba(255,255,255,.9);}
+
+/* ---------- floor line ---------- */
+.floor{position:absolute;left:566px;right:0;bottom:128px;height:1px;background:rgba(194,42,47,.25);z-index:5;}
+.stamp{position:absolute;left:606px;bottom:44px;z-index:20;font-size:9.5px;letter-spacing:.34em;
+  text-transform:uppercase;font-weight:700;color:rgba(16,16,16,.42);}
+</style></head>
+<body>
+<div class="art">
+
+  <svg class="tex" viewBox="0 0 1080 1350" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="gir" width="120" height="120" patternUnits="userSpaceOnUse">
+        <path d="M106.00 60.00 L92.53 73.47 L92.53 92.53 L73.47 92.53 L60.00 106.00 L46.53 92.53 L27.47 92.53 L27.47 73.47 L14.00 60.00 L27.47 46.53 L27.47 27.47 L46.53 27.47 L60.00 14.00 L73.47 27.47 L92.53 27.47 L92.53 46.53 Z" fill="none" stroke="#c22a2f" stroke-width="1.1"/>
+        <path d="M0.0 -15.0 L15.0 0.0 L0.0 15.0 L-15.0 0.0 ZM120.0 -15.0 L135.0 0.0 L120.0 15.0 L105.0 0.0 ZM0.0 105.0 L15.0 120.0 L0.0 135.0 L-15.0 120.0 ZM120.0 105.0 L135.0 120.0 L120.0 135.0 L105.0 120.0 Z" fill="none" stroke="#c22a2f" stroke-width="1.1"/>
+      </pattern>
+      <pattern id="girW" width="120" height="120" patternUnits="userSpaceOnUse">
+        <path d="M106.00 60.00 L92.53 73.47 L92.53 92.53 L73.47 92.53 L60.00 106.00 L46.53 92.53 L27.47 92.53 L27.47 73.47 L14.00 60.00 L27.47 46.53 L27.47 27.47 L46.53 27.47 L60.00 14.00 L73.47 27.47 L92.53 27.47 L92.53 46.53 Z" fill="none" stroke="#ffffff" stroke-width="1.1"/>
+        <path d="M0.0 -15.0 L15.0 0.0 L0.0 15.0 L-15.0 0.0 ZM120.0 -15.0 L135.0 0.0 L120.0 15.0 L105.0 0.0 ZM0.0 105.0 L15.0 120.0 L0.0 135.0 L-15.0 120.0 ZM120.0 105.0 L135.0 120.0 L120.0 135.0 L105.0 120.0 Z" fill="none" stroke="#ffffff" stroke-width="1.1"/>
+      </pattern>
+    </defs>
+    <rect width="1080" height="1350" fill="url(#gir)" opacity=".13"/>
+  </svg>
+
+  <div class="warm"></div>
+
+  <div class="archR">
+    <svg viewBox="0 0 514 1090" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M26 1090 V540 Q26 292 257 228 Q488 292 488 540 V1090" fill="none" stroke="#c22a2f" stroke-opacity=".36" stroke-width="2"/>
+      <path d="M56 1090 V548 Q56 318 257 258 Q458 318 458 548 V1090" fill="none" stroke="#c22a2f" stroke-opacity=".17" stroke-width="1.2"/>
+    </svg>
+  </div>
+  <svg class="cres" width="86" height="86" viewBox="0 0 86 86" xmlns="http://www.w3.org/2000/svg">
+    <defs><mask id="cm"><rect width="86" height="86" fill="#000"/>
+      <circle cx="43" cy="43" r="36" fill="#fff"/><circle cx="58" cy="36" r="31" fill="#000"/></mask></defs>
+    <rect width="86" height="86" fill="#c22a2f" mask="url(#cm)"/>
+  </svg>
+  <div class="vrt">Shabaan &nbsp;&middot;&nbsp; Ramzan &nbsp;&middot;&nbsp; 1448</div>
+
+  <div class="floor"></div>
+  <div class="shadow"></div>
+  <div class="hero"><img src="img/bag.png" alt="Zidane Ramadan ration hamper"></div>
+
+  <div class="panel">
+    <svg class="ptex" viewBox="0 0 566 1350" preserveAspectRatio="xMinYMin slice" xmlns="http://www.w3.org/2000/svg">
+      <rect width="566" height="1350" fill="url(#girW)" opacity=".055"/>
+    </svg>
+
+    <img class="mark" src="img/zidane-wordmark.png" alt="Zidane Wholesale Solutions">
+
+    <div class="cal">رمضان كريم</div>
+    <div class="calrow"><span class="ln"></span><span class="en">Ramadan Kareem</span></div>
+
+    <h1>Zidane<br><em>Ration Hamper</em></h1>
+    <div class="tagln">A convenient solution &mdash; hygienically packed,<br>high quality products</div>
+
+    <div class="dear">Dear Valued Customer,</div>
+    <p class="body">As the Holy months of <b>Shabaan and Ramzan</b> draw closer, as per tradition and practice, Zidane would like to extend its support by making it convenient for you to fulfil your religious obligations. By offering a variety of prepacked and customizable Special Ramzan Food Hampers in various price points, we hope to support you in the noble cause. Our hampers can help you save time and add value to your business by catering to your budgets and requirements.</p>
+    <div class="sign">Zidane Corporation &middot; Wholesale Solutions</div>
+
+    <div class="cta">Call for Quote</div>
+
+    <div class="note">Take a ready package, or send us your own item list &mdash; either way it is packed and branded to your name.</div>
+
+    <div class="contacts">
+      <div class="row"><span class="k">WhatsApp</span><span class="v">0339-2639315</span></div>
+      <div class="row"><span class="k">Email</span><span class="v">sales@zidane.com.pk</span></div>
+      <div class="row"><span class="k">Web</span><span class="v">www.zidane.com.pk</span></div>
+    </div>
+  </div>
+
+  <div class="stamp">Custom hampers &middot; Your branding on every bag</div>
+  <div class="grain"></div>
+</div>
+</body></html>
