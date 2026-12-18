@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Zidane — Team Sehri ya Team Iftar</title>
+<link rel="stylesheet" href="../brand.css">
+<style>
+.post{background:var(--charcoal)}
+.half{position:absolute;top:0;bottom:0;width:50%;overflow:hidden}
+.half.l{left:0;background:linear-gradient(165deg,#1c2435 0%,#0e1320 100%)}
+.half.r{right:0;background:linear-gradient(165deg,#c22a2f 0%,#7a1619 100%)}
+.half::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(90% 60% at 50% 22%,rgba(255,255,255,.14),transparent 70%)}
+
+/* angled seam */
+.seam{position:absolute;top:-8%;bottom:-8%;left:50%;width:10px;background:var(--cream);
+  transform:translateX(-50%) rotate(4deg);z-index:3}
+
+.side{position:absolute;left:0;right:0;top:188px;text-align:center;z-index:4;padding:0 34px}
+.side .num{font-weight:900;font-size:30px;letter-spacing:.28em;color:rgba(255,255,255,.5);margin-bottom:18px}
+.side .word{font-weight:900;font-size:122px;letter-spacing:-.06em;color:#fff;line-height:.88}
+.side .sub{margin-top:20px;font-weight:700;font-size:27px;line-height:1.35;color:rgba(255,255,255,.76)}
+
+/* art */
+.moon{width:150px;height:150px;left:50%;top:496px;transform:translateX(-50%);
+  background:#e8d9a8;opacity:.95}
+.star{position:absolute;background:#e8d9a8;border-radius:50%;opacity:.8}
+.sun{position:absolute;left:50%;top:496px;transform:translateX(-50%);
+  width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle at 50% 42%,#ffe08a,#ffb347 62%,#ff8d2e 100%);
+  box-shadow:0 0 70px rgba(255,190,100,.55)}
+
+.vs{position:absolute;left:50%;top:712px;transform:translate(-50%,-50%);z-index:6;
+  width:168px;height:168px;border-radius:50%;background:var(--cream);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:64px;letter-spacing:-.05em;color:var(--charcoal);
+  box-shadow:0 24px 60px rgba(0,0,0,.4)}
+
+.scrim{position:absolute;left:0;right:0;bottom:0;height:620px;z-index:5;pointer-events:none;
+  background:linear-gradient(to top,rgba(10,10,12,.80) 0%,rgba(10,10,12,.80) 42%,rgba(10,10,12,.48) 72%,transparent 100%)}
+.ask{position:absolute;left:0;right:0;bottom:252px;text-align:center;z-index:6;padding:0 70px}
+.ask .q{font-weight:900;font-size:68px;letter-spacing:-.055em;color:#fff;line-height:1.0}
+.ask .q em{font-style:normal;color:#ffd9a0}
+.ask .cta{margin-top:30px;display:inline-flex;align-items:center;gap:16px;
+  background:var(--cream);color:var(--charcoal);border-radius:3px;
+  padding:20px 40px;font-weight:900;font-size:29px;letter-spacing:-.01em}
+
+.topbar{position:absolute;left:72px;right:72px;top:72px;z-index:6;
+  display:flex;align-items:center;justify-content:center}
+.topbar .eyebrow{color:#fff;font-size:23px}
+.topbar .eyebrow::before{background:#fff}
+</style></head>
+<body><div class="post on-dark">
+  <div class="half l"></div>
+  <div class="half r"></div>
+  <div class="seam"></div>
+
+  <div class="topbar"><div class="eyebrow">Ramadan&nbsp;&middot;&nbsp;Zidane</div></div>
+
+  <div style="position:absolute;left:0;width:50%;z-index:4">
+    <div class="side">
+      <div class="num">01</div>
+      <div class="word">SEHRI</div>
+      <div class="sub">Alarm pe uthna<br>Paratha aur chai</div>
+    </div>
+    <div class="moon"></div>
+    <div class="star" style="width:11px;height:11px;left:120px;top:470px"></div>
+    <div class="star" style="width:7px;height:7px;left:190px;top:560px;opacity:.6"></div>
+    <div class="star" style="width:9px;height:9px;left:400px;top:452px;opacity:.7"></div>
+    <div class="star" style="width:6px;height:6px;left:78px;top:600px;opacity:.5"></div>
+  </div>
+
+  <div style="position:absolute;right:0;width:50%;z-index:4">
+    <div class="side">
+      <div class="num">02</div>
+      <div class="word">IFTAR</div>
+      <div class="sub">Azaan ka intezaar<br>Khajoor aur pakore</div>
+    </div>
+    <div class="sun"></div>
+  </div>
+
+  <div class="vs">ya</div>
+  <div class="scrim"></div>
+
+  <div class="ask">
+    <div class="q">Aap kis <em>team</em> mein ho?</div>
+    <div class="cta">Comment karo &nbsp;👇</div>
+  </div>
+
+  <div class="grain"></div>
+  <div class="lockup">
+    <img src="../assets/zidane-wordmark-white.png" alt="Zidane">
+    <div class="handle">zidane.com.pk</div>
+  </div>
+</div></body></html>
