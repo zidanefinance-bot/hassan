@@ -237,7 +237,8 @@ function shipTo(rows) {
   }
   return out.filter(Boolean).join(", ") || null;
 }
-const termsDays = (t) => { const m = String(t || "").match(/(\d{1,3})\s*days?/i); return m ? Number(m[1]) : /cash|advance|immediate/i.test(t || "") ? 0 : null; };
+// "30 DAYS CREDIT" → 30; Immediate / cash / advance / on delivery / COD → 0
+const termsDays = (t) => { const m = String(t || "").match(/(\d{1,3})\s*days?/i); return m ? Number(m[1]) : /cash|advance|immediate|on\s*delivery|against\s*delivery|\bcod\b|upon\s*receipt|on\s*receipt/i.test(t || "") ? 0 : null; };
 const pick = (f, res) => { for (const re of res) for (const [k, v] of Object.entries(f)) if (re.test(k) && v && v !== "-") return v; return null; };
 
 // Returns the same shape the AI reader returns (see ai.js), or null if this isn't a readable order/bill

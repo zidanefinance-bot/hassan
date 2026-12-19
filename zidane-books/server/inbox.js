@@ -150,7 +150,7 @@ function autoJob(db, m, x) {
   const rateOf = db.prepare("SELECT sale_rate, tax_rate FROM items WHERE id = ?");
   const jobId = createJob(db, null, {
     customer_id: x.party_match_id, customer_po_number: x.reference, customer_po_date: x.date, required_date: x.required_date, delivery_location: x.delivery_location,
-    order_source: "formal PO", instructions: [x.buyer_name ? `Buyer: ${[x.buyer_name, x.contact_phone].filter(Boolean).join(", ")}` : null, x.notes].filter(Boolean).join("\n") || null,
+    order_source: "formal PO", payment_terms_days: x.payment_terms_days ?? null, instructions: [x.buyer_name ? `Buyer: ${[x.buyer_name, x.contact_phone].filter(Boolean).join(", ")}` : null, x.notes].filter(Boolean).join("\n") || null,
     items: x.lines.map((l) => { const it = rateOf.get(l.item_match_id); return { item_id: l.item_match_id, qty: l.qty, sale_rate: l.rate ?? it?.sale_rate ?? 0, tax_rate: l.tax_rate ?? it?.tax_rate ?? 0 }; }),
   });
   db.prepare("UPDATE inbox_messages SET status = 'done', result_kind = 'job', result_id = ?, handled_at = datetime('now') WHERE id = ?").run(jobId, m.id);

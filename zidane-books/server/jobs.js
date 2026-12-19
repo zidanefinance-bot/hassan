@@ -13,6 +13,14 @@ export const OPS_STATUSES = ["new", "procurement_started", "partially_purchased"
 export const PROCUREMENT_STATUSES = ["to_buy", "partial", "bought", "from_stock"];
 const ACTIVE = "j.closed = 0";
 
+// credit days for a Job: a whole number ≥ 0 (0 = Immediate), blank = the customer's usual terms
+const termsInput = (v) => (v === undefined ? undefined : v === null || v === "" ? null : Math.max(0, Math.round(Number(v) || 0)));
+// the customer's PO terms on the Job win over the customer's usual terms
+export function jobTermsDays(db, job) {
+  if (job.payment_terms_days != null) return job.payment_terms_days;
+  return db.prepare("SELECT payment_terms_days FROM contacts WHERE id = ?").get(job.customer_id)?.payment_terms_days ?? getSetting(db, "paymentTermsDays") ?? 0;
+}
+
 export function createJob(db, userId, input) {
   const items = (input.items || []).filter((i) => i.item_id || i.description);
   if (!input.customer_id) throw httpError(400, "Customer is required");
@@ -35,6 +43,8 @@ export function createJob(db, userId, input) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(number, input.customer_id, input.quote_id || null, input.customer_po_number || null, input.customer_po_date || null,
       input.order_source || "call", input.required_date || null, input.delivery_location || null, input.priority || "normal", input.fulfilment_type === "direct" ? "direct" : "stock", input.instructions || null, userId ?? null);
     const id = Number(r.lastInsertRowid);
+    const terms = termsInput(input.payment_terms_days);
+    if (terms !== undefined) db.prepare("UPDATE jobs SET payment_terms_days = ? WHERE id = ?").run(terms, id);
     for (const i of items) {
       const ji = db.prepare("INSERT INTO job_items (job_id, item_id, description, qty, sale_rate, tax_rate) VALUES (?, ?, ?, ?, ?, ?)").run(id, i.item_id || null, i.description || null, Number(i.qty) || 0, Number(i.sale_rate ?? i.rate) || 0, Number(i.tax_rate) || 0);
       setLineWht(db, Number(ji.lastInsertRowid), i, input.customer_id);
@@ -209,6 +219,7 @@ export function updateJob(db, userId, id, input) {
       .run(input.customer_po_number ?? job.customer_po_number, input.customer_po_date ?? job.customer_po_date, input.required_date ?? job.required_date,
         input.delivery_location ?? job.delivery_location, input.priority ?? job.priority, input.instructions ?? job.instructions,
         input.order_source ?? job.order_source, input.fulfilment_type === "direct" ? "direct" : input.fulfilment_type === "stock" ? "stock" : job.fulfilment_type, id);
+    if (termsInput(input.payment_terms_days) !== undefined) db.prepare("UPDATE jobs SET payment_terms_days = ? WHERE id = ?").run(termsInput(input.payment_terms_days), id);
     if (input.freight_charge !== undefined) db.prepare("UPDATE jobs SET freight_charge = ? WHERE id = ?").run(Math.max(0, round2(Number(input.freight_charge) || 0)), id);
     if (Array.isArray(input.items)) updateJobItems(db, job, input.items);
     // withholding % corrected on the lines: the Job's invoices expect the new amounts too
@@ -450,6 +461,7 @@ export function jobDetail(db, id, can) {
     wht: can("price.view") ? jobWht(db, id) : null, // what the customer will withhold, per line
     ration: rationFor(db, job, can),
   };
+  if (!can("price.view")) delete out.payment_terms_days; // money terms stay with Sales / Accounts
   if (!can("sales.read")) delete out.customer_phone; // operations only needs who and where
   if (!can("price.view")) delete out.freight_charge; // what the customer pays is a selling price
   return out;
@@ -740,8 +752,8 @@ export function invoiceFromJob(db, userId, jobId, { bags, show_as } = {}) {
     const n = round2(Number(bags) || allowed);
     if (allowed <= 0) throw httpError(400, "Every bag sent is already invoiced");
     if (n > allowed + 0.001) throw httpError(400, `Only ${allowed} bags are left to invoice`);
-    const days = db.prepare("SELECT payment_terms_days FROM contacts WHERE id = ?").get(job.customer_id)?.payment_terms_days ?? getSetting(db, "paymentTermsDays") ?? 0;
-    const id = saveDocument(db, userId, { kind: "invoice", contact_id: job.customer_id, job_id: jobId, status: "draft", due_date: new Date(Date.now() + days * 864e5).toISOString().slice(0, 10), reference: job.customer_po_number || job.number, lines: RA.bagLines(db, job, n), ...freightFor(db, job) });
+    const days = jobTermsDays(db, job);
+    const id = saveDocument(db, userId, { kind: "invoice", contact_id: job.customer_id, job_id: jobId, status: "draft", credit_days: days, due_date: new Date(Date.now() + days * 864e5).toISOString().slice(0, 10), reference: job.customer_po_number || job.number, lines: RA.bagLines(db, job, n), ...freightFor(db, job) });
     RA.markBags(db, id, n, job.kit_name, show_as);
     syncInvoiceWht(db, id);
     return noteDcs(db, id, jobId);
@@ -758,9 +770,9 @@ export function invoiceFromJob(db, userId, jobId, { bags, show_as } = {}) {
     .map((i) => ({ item_id: i.item_id, description: i.description, qty: claimEligible(i, i.qty), rate: i.sale_rate, tax_rate: i.tax_rate }))
     .filter((l) => l.qty > 0);
   if (lines.length === 0) throw httpError(400, anyDc ? "Everything delivered is already invoiced" : "Nothing left to invoice");
-  const days = db.prepare("SELECT payment_terms_days FROM contacts WHERE id = ?").get(job.customer_id)?.payment_terms_days ?? getSetting(db, "paymentTermsDays") ?? 0;
+  const days = jobTermsDays(db, job);
   const due = new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
-  const invId = saveDocument(db, userId, { kind: "invoice", contact_id: job.customer_id, job_id: jobId, status: "draft", due_date: due, reference: job.customer_po_number || job.number, lines, ...freightFor(db, job) });
+  const invId = saveDocument(db, userId, { kind: "invoice", contact_id: job.customer_id, job_id: jobId, status: "draft", credit_days: days, due_date: due, reference: job.customer_po_number || job.number, lines, ...freightFor(db, job) });
   syncInvoiceWht(db, invId);
   return noteDcs(db, invId, jobId);
 }

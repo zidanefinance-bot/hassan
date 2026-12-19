@@ -82,7 +82,7 @@ export function financeHome(db) {
     if (when <= addDays(t, 6)) c.this_week = round2(c.this_week + d.balance);
   }
   // orders in hand: invoiced when due (or in a week), then paid after the customer's terms and habits
-  const jobs = db.prepare(`SELECT j.id, j.number, j.customer_id, j.required_date, c.name, c.payment_terms_days,
+  const jobs = db.prepare(`SELECT j.id, j.number, j.customer_id, j.required_date, c.name, COALESCE(j.payment_terms_days, c.payment_terms_days) AS payment_terms_days,
       (SELECT COALESCE(SUM(qty * sale_rate), 0) FROM job_items WHERE job_id = j.id) AS value_ex,
       (SELECT COALESCE(SUM(qty * sale_rate * (1 + tax_rate / 100.0)), 0) FROM job_items WHERE job_id = j.id) AS value,
       (SELECT COALESCE(SUM(total), 0) FROM documents WHERE job_id = j.id AND kind = 'invoice' AND status = 'open') AS invoiced,

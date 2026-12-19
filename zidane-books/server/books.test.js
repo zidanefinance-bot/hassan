@@ -1612,3 +1612,16 @@ test("PO → bill keeps each line's Job (a PO for two Jobs), and old converted b
   assert.deepEqual(db.prepare("SELECT job_id FROM document_lines WHERE document_id = ? ORDER BY id").all(bill).map((r) => r.job_id), [id1, id2, null]);
   assert.equal(B.repairConvertedBills(db), 0, "runs once");
 });
+
+test("payment terms on the customer's PO (e.g. Immediate for grocery) set the Job's invoice due date", () => {
+  const { db, c, i } = fresh();
+  db.prepare("UPDATE contacts SET payment_terms_days = 15 WHERE id = ?").run(c);
+  const now = new Date().toISOString().slice(0, 10);
+  const imm = J.createJob(db, 1, { customer_id: c, customer_po_number: "G-1", payment_terms_days: 0, items: [{ item_id: i, qty: 1, sale_rate: 100 }] });
+  const usual = J.createJob(db, 1, { customer_id: c, customer_po_number: "G-2", items: [{ item_id: i, qty: 1, sale_rate: 100 }] });
+  const inv = (job) => db.prepare("SELECT due_date, credit_days FROM documents WHERE id = ?").get(J.invoiceFromJob(db, 1, job));
+  assert.deepEqual({ ...inv(imm) }, { due_date: now, credit_days: 0 }, "Immediate: due the same day, not the customer's 15");
+  assert.equal(inv(usual).credit_days, 15, "no terms on the PO: the customer's usual");
+  J.updateJob(db, 1, usual, { payment_terms_days: 30 });
+  assert.equal(db.prepare("SELECT payment_terms_days FROM jobs WHERE id = ?").get(usual).payment_terms_days, 30);
+});
