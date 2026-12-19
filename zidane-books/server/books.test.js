@@ -1625,3 +1625,22 @@ test("payment terms on the customer's PO (e.g. Immediate for grocery) set the Jo
   J.updateJob(db, 1, usual, { payment_terms_days: 30 });
   assert.equal(db.prepare("SELECT payment_terms_days FROM jobs WHERE id = ?").get(usual).payment_terms_days, 30);
 });
+
+test("apply PO terms: open invoices get the due date their PO's terms give; unknown terms are left alone", () => {
+  const { db, c, i } = fresh();
+  db.prepare("UPDATE contacts SET payment_terms_days = 15 WHERE id = ?").run(c);
+  const j1 = J.createJob(db, 1, { customer_id: c, customer_po_number: "G-1", items: [{ item_id: i, qty: 1, sale_rate: 100 }] });
+  const j2 = J.createJob(db, 1, { customer_id: c, customer_po_number: "X-2", items: [{ item_id: i, qty: 1, sale_rate: 100 }] });
+  db.prepare("INSERT INTO inbox_messages (source, status, result_kind, result_id, extraction) VALUES ('email', 'done', 'job', ?, ?)").run(j1, JSON.stringify({ payment_terms: "Immediate", payment_terms_days: 0, lines: [] }));
+  const inv1 = J.invoiceFromJob(db, 1, j1), inv2 = J.invoiceFromJob(db, 1, j2);
+  db.prepare("UPDATE documents SET date = '2026-12-01', due_date = '2026-12-16', credit_days = 15 WHERE id IN (?, ?)").run(inv1, inv2);
+  const dry = J.applyPoTerms(db, 1, { dry: true });
+  assert.deepEqual(dry.changed.map((x) => [x.id, x.old_due, x.new_due]), [[inv1, "2026-12-16", "2026-12-01"]]);
+  assert.equal(dry.unknown.length, 1);
+  assert.equal(db.prepare("SELECT due_date FROM documents WHERE id = ?").get(inv1).due_date, "2026-12-16", "a preview changes nothing");
+  J.applyPoTerms(db, 1, { dry: false });
+  assert.deepEqual({ ...db.prepare("SELECT due_date, credit_days FROM documents WHERE id = ?").get(inv1) }, { due_date: "2026-12-01", credit_days: 0 });
+  assert.equal(db.prepare("SELECT due_date FROM documents WHERE id = ?").get(inv2).due_date, "2026-12-16", "no PO terms: untouched");
+  assert.equal(db.prepare("SELECT payment_terms_days FROM jobs WHERE id = ?").get(j1).payment_terms_days, 0, "the Job keeps the terms for later invoices");
+  assert.equal(J.applyPoTerms(db, 1, { dry: true }).changed.length, 0, "running again changes nothing");
+});

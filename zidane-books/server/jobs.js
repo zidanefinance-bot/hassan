@@ -21,6 +21,33 @@ export function jobTermsDays(db, job) {
   return db.prepare("SELECT payment_terms_days FROM contacts WHERE id = ?").get(job.customer_id)?.payment_terms_days ?? getSetting(db, "paymentTermsDays") ?? 0;
 }
 
+// Bring every invoice of a Job in line with the payment terms on that Job's customer PO (read from the PO in the
+// orders inbox, or set on the Job). Due date = invoice date (or the day it was submitted) + the PO's days. Invoices
+// whose PO terms aren't known are left alone and listed. dry: only work it out.
+export function applyPoTerms(db, userId, { dry = true } = {}) {
+  const fromInbox = {};
+  for (const m of db.prepare("SELECT result_id, extraction FROM inbox_messages WHERE result_kind = 'job' AND extraction IS NOT NULL").all()) {
+    try { const x = JSON.parse(m.extraction); if (x.payment_terms_days != null) fromInbox[m.result_id] = { days: x.payment_terms_days, text: x.payment_terms }; } catch { /* unreadable draft */ }
+  }
+  const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  const changed = [], unknown = [];
+  let same = 0;
+  for (const d of db.prepare(`SELECT d.id, d.number, d.date, d.submitted_date, d.due_date, d.credit_days, d.job_id, j.number AS job_number, j.customer_po_number AS po, j.payment_terms_days AS job_days, c.name AS customer
+      FROM documents d JOIN jobs j ON j.id = d.job_id JOIN contacts c ON c.id = d.contact_id WHERE d.kind = 'invoice' AND d.status IN ('open','draft') ORDER BY d.id`).all()) {
+    const t = d.job_days != null ? { days: d.job_days, text: `${d.job_days} days (Job)` } : fromInbox[d.job_id];
+    if (!t) { unknown.push({ number: d.number, customer: d.customer, po: d.po, job: d.job_number, due_date: d.due_date }); continue; }
+    const due = add(d.submitted_date || d.date, t.days);
+    if (due === d.due_date && d.credit_days === t.days) { same++; continue; }
+    changed.push({ id: d.id, number: d.number, customer: d.customer, po: d.po, terms: t.text, old_due: d.due_date, new_due: due });
+    if (!dry) {
+      db.prepare("UPDATE documents SET due_date = ?, credit_days = ? WHERE id = ?").run(due, t.days, d.id);
+      if (d.job_days == null) db.prepare("UPDATE jobs SET payment_terms_days = ? WHERE id = ? AND payment_terms_days IS NULL").run(t.days, d.job_id);
+      log(db, userId, "due date as per PO terms", "invoice", d.id, `${d.number}: ${d.due_date || "none"} → ${due} (${t.text})`);
+    }
+  }
+  return { dry, changed, unchanged: same, unknown };
+}
+
 export function createJob(db, userId, input) {
   const items = (input.items || []).filter((i) => i.item_id || i.description);
   if (!input.customer_id) throw httpError(400, "Customer is required");

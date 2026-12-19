@@ -377,6 +377,8 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     C.notifyEvent(db, req.user.id, "job.created", { jobId });
     res.json({ id: jobId });
   });
+  // director: set open invoices' due dates as per their customer PO's payment terms (preview with dry: true)
+  api.post("/admin/apply-po-terms", requirePerm("admin"), (req, res) => res.json(tx(db, () => J.applyPoTerms(db, req.user.id, { dry: req.body?.dry !== false }))));
   api.delete("/jobs/:id", requirePerm("admin"), (req, res) => { J.deleteJob(db, req.user.id, id(req)); res.json({ ok: true }); });
   api.put("/jobs/:id", requirePerm("sales.write"), (req, res) => { J.updateJob(db, req.user.id, id(req), req.body); res.json({ ok: true }); });
   api.post("/jobs/:id/ops-status", requirePerm("ops.write"), (req, res) => {
