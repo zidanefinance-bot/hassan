@@ -64,6 +64,36 @@ export function Password() {
 }
 
 // remove every record (Jobs, quotes, invoices, bills, payments, stock, inbox …) to begin real entries
+// set open invoices' due dates as per the payment terms on their customer's PO (preview first)
+function PoTerms() {
+  const [r, setR] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const run = async (dry) => {
+    setBusy(true);
+    try { const x = await api("/admin/apply-po-terms", { method: "POST", body: { dry } }); setR(x); if (!dry) toast(`${x.changed.length} invoice due date(s) set as per PO`); } catch (e) { toast(e.message, "err"); } finally { setBusy(false); }
+  };
+  const d = (s) => (s ? new Date(s + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" }) : "—");
+  return (
+    <section className="card">
+      <h3>Invoice due dates as per PO</h3>
+      <p className="muted">Open invoices get the due date their customer PO's payment terms give (Immediate = the invoice date, 30 days = invoice date + 30). Invoices whose PO terms aren't known are left alone.</p>
+      <div className="form-actions" style={{ justifyContent: "flex-start" }}>
+        <button className="btn" disabled={busy} onClick={() => run(true)}>Preview</button>
+        {r?.dry && r.changed.length > 0 && <button className="btn primary" disabled={busy} onClick={() => run(false)}>Apply to {r.changed.length} invoice(s)</button>}
+      </div>
+      {r && (
+        <>
+          <p className="small"><b>{r.dry ? "Would change" : "Changed"}: {r.changed.length}</b> · already right: {r.unchanged} · PO terms not known (left alone): {r.unknown.length}</p>
+          {r.changed.length > 0 && <div className="card flush"><table className="table compact"><thead><tr><th>Invoice</th><th>Customer</th><th>PO</th><th>PO terms</th><th>Due was</th><th>Due now</th></tr></thead>
+            <tbody>{r.changed.map((x) => <tr key={x.id}><td>{x.number}</td><td>{x.customer}</td><td>{x.po || "—"}</td><td>{x.terms}</td><td>{d(x.old_due)}</td><td><b>{d(x.new_due)}</b></td></tr>)}</tbody></table></div>}
+          {r.unknown.length > 0 && <details className="mt"><summary className="small">Left alone ({r.unknown.length})</summary><p className="small muted">{r.unknown.map((x) => `${x.number} · ${x.customer}${x.po ? ` · PO ${x.po}` : ""}`).join("; ")}</p></details>}
+        </>
+      )}
+    </section>
+  );
+}
+
 function StartFresh() {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ confirm: "", keepContacts: false, keepItems: false });
@@ -252,6 +282,7 @@ export default function Settings() {
             <p className="muted">Download a full copy of all your data (one file). Keep it somewhere safe, for example Google Drive, at least once a week.</p>
             <a className="btn" href="/api/admin/backup">Download backup</a>
           </section>
+          <PoTerms />
           <StartFresh />
         </div>
       )}
