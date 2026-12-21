@@ -1644,3 +1644,25 @@ test("apply PO terms: open invoices get the due date their PO's terms give; unkn
   assert.equal(db.prepare("SELECT payment_terms_days FROM jobs WHERE id = ?").get(j1).payment_terms_days, 0, "the Job keeps the terms for later invoices");
   assert.equal(J.applyPoTerms(db, 1, { dry: true }).changed.length, 0, "running again changes nothing");
 });
+
+test("the director's switch lets API keys also create items, categories, customers and Jobs, nothing more", async () => {
+  const db = openDb(":memory:");
+  const director = ensureAdmin(db);
+  seedDemo(db);
+  db.prepare("UPDATE settings SET value = 'true' WHERE key = 'apiKeysEnabled'").run();
+  const server = createApp(db).listen(0);
+  const base = `http://127.0.0.1:${server.address().port}/api`;
+  try {
+    const ck = (await fetch(`${base}/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(director) })).headers.get("set-cookie").split(";")[0];
+    const key = (await (await fetch(`${base}/api-keys`, { method: "POST", headers: { cookie: ck, "content-type": "application/json" }, body: JSON.stringify({ name: "bot" }) })).json()).key;
+    const call = async (method, path, body) => (await fetch(base + path, { method, headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined })).status;
+    assert.equal(await call("POST", "/item-categories", { name: "Pneumatic" }), 403, "off by default");
+    assert.equal(await call("POST", "/items", { name: "Air pipe 4mm", category: "General" }), 403);
+    db.prepare("UPDATE settings SET value = 'true' WHERE key = 'apiKeyCreate'").run();
+    assert.equal(await call("POST", "/item-categories", { name: "Pneumatic" }), 200);
+    assert.equal(await call("POST", "/items", { name: "Air pipe 4mm", category: "Pneumatic" }), 200);
+    assert.equal(await call("POST", "/contacts", { type: "customer", name: "Hub-Pak Salt Refinery" }), 200);
+    assert.equal(await call("PUT", "/settings", { apiKeyCreate: true }), 403, "settings stay in the app");
+    assert.equal(await call("POST", "/payments", { direction: "in", contact_id: 1, amount: 10 }), 403, "money stays in the app");
+  } finally { server.close(); }
+});

@@ -160,6 +160,7 @@ export const DEFAULT_SETTINGS = {
   lowMarginPct: 8,
   dcSignDays: 3,
   apiKeysEnabled: false,
+  apiKeyCreate: false, // director's switch: keys may also create items, categories, customers and Jobs
 };
 
 export const SCHEMA_VERSION = 5;

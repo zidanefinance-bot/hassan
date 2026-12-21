@@ -40,6 +40,9 @@ const { DOC_READ, CONTACT_READ } = C;
 const DOC_WRITE = { quote: ["sales.write"], invoice: ["sales.write"], dc: ["sales.write"], credit_note: ["sales.write"], po: ["ops.write", "buy"], bill: ["ops.write", "buy"], vendor_credit: ["ops.write"] };
 const MAX_UPLOAD = 10 * 1024 * 1024;
 // What an API key may do: read, add to the Orders Inbox, comment, and save drafts. Issuing, money, deleting and settings stay in the app.
+// with the director's switch "apiKeyCreate" on, keys may also add items, item categories, customers/suppliers and Jobs
+// (never payments, deleting, issuing/sending, users or settings)
+const API_CREATE = [/^POST \/items$/, /^PUT \/items\/\d+$/, /^POST \/item-categories$/, /^POST \/contacts$/, /^POST \/jobs$/, /^PUT \/jobs\/\d+$/, /^POST \/inbox\/\d+\/status$/];
 const API_ALLOWED = [/^POST \/inbox$/, /^POST \/comments$/, /^POST \/documents$/, /^PUT \/documents\/\d+$/, /^POST \/notifications\/read$/];
 const UPLOAD_TYPES = /^(image\/(png|jpe?g|webp|gif|heic)|application\/pdf|text\/csv|application\/vnd\.(ms-excel|openxmlformats-officedocument\.(spreadsheetml\.sheet|wordprocessingml\.document)))$/;
 // a field purchaser buying from a new shop adds the supplier on the spot
@@ -110,9 +113,10 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     if (!req.viaApi) return next();
     const route = `${req.method} ${req.path}`;
     if (req.method === "GET" && !/^\/(admin|api-keys|me\/)/.test(req.path)) return next();
-    if (!API_ALLOWED.some((r) => r.test(route))) return next(httpError(403, "API keys can only read, add to the inbox, comment and save drafts. Do this in the app."));
+    const canCreate = B.getSetting(db, "apiKeyCreate") === true && API_CREATE.some((r) => r.test(route));
+    if (!canCreate && !API_ALLOWED.some((r) => r.test(route))) return next(httpError(403, "API keys can only read, add to the inbox, comment and save drafts. Do this in the app."));
     if (/documents/.test(route) && !["draft", "enquiry"].includes(req.body?.status || "draft")) return next(httpError(403, "API keys can only save drafts. Issue it in the app."));
-    if (/^PUT/.test(route) && !["draft", "enquiry"].includes(db.prepare("SELECT status FROM documents WHERE id = ?").get(Number(req.path.split("/")[2]))?.status)) return next(httpError(403, "API keys can only change drafts"));
+    if (/^PUT \/documents/.test(route) && !["draft", "enquiry"].includes(db.prepare("SELECT status FROM documents WHERE id = ?").get(Number(req.path.split("/")[2]))?.status)) return next(httpError(403, "API keys can only change drafts"));
     B.log(db, req.user.id, "API", req.viaApi === "assistant" ? "assistant" : "api", req.viaApi === "assistant" ? null : req.viaApi, route);
     next();
   });
@@ -195,7 +199,7 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     res.json(out);
   });
   api.put("/settings", requirePerm("admin"), (req, res) => {
-    const allowed = ["overdueReport", "morningBrief", "company", "taxes", "prefixes", "nextNumbers", "paymentTermsDays", "expenseCategories", "jobExpenseCategories", "itemCategories", "invoiceFooter", "autoJobFromPo", "financeAssumptions", "salesTargetMonthly", "expenseBudgets", "lowMarginPct", "dcSignDays"];
+    const allowed = ["overdueReport", "morningBrief", "company", "taxes", "prefixes", "nextNumbers", "paymentTermsDays", "expenseCategories", "jobExpenseCategories", "itemCategories", "invoiceFooter", "autoJobFromPo", "apiKeyCreate", "financeAssumptions", "salesTargetMonthly", "expenseBudgets", "lowMarginPct", "dcSignDays"];
     if ("itemCategories" in (req.body || {})) {
       const cats = [...new Set((req.body.itemCategories || []).map((c) => String(c).trim()).filter(Boolean))];
       if (!cats.length) throw httpError(400, "Keep at least one item category");
@@ -878,6 +882,14 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     // an intern's home carries no figures (receivables, orders in hand, credit limits): only their own activity
     const c = isReadOnly(req.user) ? () => false : cans(req);
     res.json(R.home(db, req.user, c, { from, to }));
+  });
+  // add one item category (keeps the rest of the list as it is)
+  api.post("/item-categories", requirePerm("items.write"), (req, res) => {
+    const name = String(req.body?.name || "").trim();
+    if (!name) throw httpError(400, "Name the category");
+    const list = B.getSetting(db, "itemCategories") || [];
+    if (!list.some((c) => c.toLowerCase() === name.toLowerCase())) { B.setSetting(db, "itemCategories", [...list, name]); B.log(db, req.user.id, "added item category", "settings", null, name); }
+    res.json({ ok: true, categories: B.getSetting(db, "itemCategories") });
   });
   api.get("/reports/finance", requirePerm("reports.finance"), (_req, res) => res.json(financeHome(db)));
   // each director picks their own home: the full one, or the finance one (kept per login, on every device)

@@ -54,6 +54,7 @@ function Telegram() {
 
 function ApiKeys() {
   const state = useLoad("/api-keys");
+  const settings = useLoad("/settings");
   const { can } = useAuth();
   const [shown, setShown] = useState(null);
   const [name, setName] = useState("OpenClaw");
@@ -66,6 +67,9 @@ function ApiKeys() {
         <p className="muted small">A key lets a bot such as OpenClaw work as <b>you</b>, with your role's limits. It can read, add to the Orders Inbox, comment and save <b>drafts</b>. Issuing, payments, deleting and settings always stay in the app.</p>
         {can("admin") && (
           <label className="check"><input type="checkbox" checked={d.enabled} onChange={(e) => act(() => api("/api-keys/enabled", { method: "POST", body: { enabled: e.target.checked } }), e.target.checked ? "API keys switched on" : "API keys switched off; existing keys stop working")} /> Allow API keys for the team (director only)</label>
+        )}
+        {can("admin") && settings.data && (
+          <label className="check"><input type="checkbox" checked={settings.data.apiKeyCreate === true} onChange={(e) => act(async () => { await api("/settings", { method: "PUT", body: { apiKeyCreate: e.target.checked } }); settings.reload(); }, e.target.checked ? "Keys may now also create items, categories, customers and Jobs" : "Keys are back to read + drafts only")} /> Keys may also create items, item categories, customers and Jobs (director only; payments, deleting, issuing/sending, users and settings stay blocked)</label>
         )}
         {!d.enabled ? <p className="muted">API keys are switched off{can("admin") ? "." : ". A director can turn them on."}</p> : (
           <div className="row-2 self-end"><Field label="Name"><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
