@@ -1666,3 +1666,15 @@ test("the director's switch lets API keys also create items, categories, custome
     assert.equal(await call("POST", "/payments", { direction: "in", contact_id: 1, amount: 10 }), 403, "money stays in the app");
   } finally { server.close(); }
 });
+
+test("a PO split per Job prints as one line per item and rate; the lines in Books stay split", async () => {
+  const { mergePrintLines } = await import("./pdf.js");
+  const L = (item_id, qty, rate, job_id, extra = {}) => ({ item_id, description: null, qty, rate, tax_rate: 0, discount_pct: 0, amount: qty * rate, job_id, ...extra });
+  const lines = [L(56, 60, 255, 1), L(56, 75, 255, 2), L(56, 200, 255, 3), L(56, 665, 255, null), L(62, 1000, 128, null), L(56, 10, 260, null),
+    L(null, 2, 50, null, { description: "Wet Mop Stick" }), L(null, 3, 50, 4, { description: "wet mop stick " })];
+  const out = mergePrintLines(lines);
+  assert.deepEqual(out.map((l) => [l.item_id, l.qty, l.rate, l.amount]), [[56, 1000, 255, 255000], [62, 1000, 128, 128000], [56, 10, 260, 2600], [null, 5, 50, 250]]);
+  assert.equal(out.reduce((a, l) => a + l.amount, 0), lines.reduce((a, l) => a + l.amount, 0));
+  assert.equal(lines.length, 8); // the source lines are not touched
+  assert.equal(lines[0].qty, 60);
+});

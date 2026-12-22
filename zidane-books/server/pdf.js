@@ -16,11 +16,26 @@ const qty = (n) => Number(n || 0).toLocaleString("en-PK", { maximumFractionDigit
 const date = (d) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "");
 
 export const COMPUTER_NOTE = "This is a computer-generated document and does not require a signature.";
+
+// A purchase order split per Job inside Books (same item, same rate, one line per Job) prints as one line to the
+// supplier: quantities and amounts add up, the first line's place in the order is kept. The lines in Books stay as they are.
+export function mergePrintLines(lines) {
+  const out = [], at = new Map();
+  for (const l of lines) {
+    const key = [l.item_id ?? "", l.item_id ? "" : String(l.description || "").trim().toLowerCase(), l.item_id ? String(l.description || "") : "", Number(l.rate), Number(l.tax_rate || 0), Number(l.discount_pct || 0)].join("|");
+    const m = at.get(key);
+    if (m) { m.qty = Math.round((Number(m.qty) + Number(l.qty)) * 1e4) / 1e4; m.amount = Math.round((Number(m.amount) + Number(l.amount)) * 100) / 100; }
+    else { const c = { ...l }; at.set(key, c); out.push(c); }
+  }
+  return out;
+}
+
 export function documentPdf(db, docId) {
   const d = db.prepare("SELECT * FROM documents WHERE id = ?").get(docId);
   const c = db.prepare("SELECT * FROM contacts WHERE id = ?").get(d.contact_id);
   const job = d.job_id ? db.prepare("SELECT number, customer_po_number, delivery_location FROM jobs WHERE id = ?").get(d.job_id) : null;
-  const lines = db.prepare("SELECT l.*, i.name AS item_name, i.unit FROM document_lines l LEFT JOIN items i ON i.id = l.item_id WHERE document_id = ? ORDER BY l.id").all(docId);
+  const allLines = db.prepare("SELECT l.*, i.name AS item_name, i.unit FROM document_lines l LEFT JOIN items i ON i.id = l.item_id WHERE document_id = ? ORDER BY l.id").all(docId);
+  const lines = d.kind === "po" ? mergePrintLines(allLines) : allLines;
   const co = getSetting(db, "company") || {};
   const isDc = d.kind === "dc";
   const supplierSide = ["po", "bill", "vendor_credit"].includes(d.kind);
