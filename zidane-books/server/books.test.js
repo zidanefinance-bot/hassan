@@ -1678,3 +1678,16 @@ test("a PO split per Job prints as one line per item and rate; the lines in Book
   assert.equal(lines.length, 8); // the source lines are not touched
   assert.equal(lines[0].qty, 60);
 });
+
+test("a PO's receiving slip lists each item once with its qty, never rates", async () => {
+  const { receivingSlipLines, receivingSlipPdf } = await import("./receivingSlip.js");
+  const db = openDb(join(mkdtempSync(join(tmpdir(), "zb-")), "t.db"));
+  const sup = db.prepare("INSERT INTO contacts (type,name) VALUES ('supplier','Test Supplier')").run().lastInsertRowid;
+  const chana = db.prepare("INSERT INTO items (name,unit) VALUES ('Daal Chana','kg')").run().lastInsertRowid;
+  const sugar = db.prepare("INSERT INTO items (name,unit) VALUES ('Sugar','kg')").run().lastInsertRowid;
+  const doc = db.prepare("INSERT INTO documents (kind,number,contact_id,date,status,subtotal,total,tax_total) VALUES ('po','PO-T1',?,'2026-12-22','draft',0,0,0)").run(sup).lastInsertRowid;
+  for (const [it, qn, r] of [[chana, 60, 255], [chana, 75, 255], [chana, 10, 260], [sugar, 1000, 128]]) db.prepare("INSERT INTO document_lines (document_id,item_id,qty,rate,tax_rate,discount_pct,amount) VALUES (?,?,?,?,0,0,?)").run(doc, it, qn, r, qn * r);
+  assert.deepEqual(receivingSlipLines(db, doc).map((l) => [l.name, l.qty, l.unit]), [["Daal Chana", 145, "kg"], ["Sugar", 1000, "kg"]]);
+  const f = await receivingSlipPdf(db, doc);
+  assert.ok(f.buffer.subarray(0, 5).toString() === "%PDF-" && f.filename === "Receiving-slip-PO-T1.pdf");
+});

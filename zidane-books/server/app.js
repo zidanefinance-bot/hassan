@@ -26,6 +26,7 @@ import { statementPdf } from "./statementPdf.js";
 import * as OD from "./overdueReport.js";
 import * as PK from "./packs.js";
 import { packingSheetPdf } from "./packingSheet.js";
+import { receivingSlipPdf } from "./receivingSlip.js";
 import * as AS from "./assistant.js";
 import * as L from "./ledger.js";
 import * as RA from "./ration.js";
@@ -570,6 +571,14 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `${req.query.download ? "attachment" : "inline"}; filename="${filename}"`);
     res.send(buffer);
+  });
+  // a PO's goods receiving slip for the store: items and quantities only, no rates
+  api.get("/documents/:id/receiving-slip.pdf", async (req, res) => {
+    const d = loadDoc(req, DOC_READ);
+    const f = await receivingSlipPdf(db, d.id);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `${req.query.download ? "attachment" : "inline"}; filename="${f.filename}"`);
+    res.send(f.buffer);
   });
   api.post("/documents/:id/clone", docAction(DOC_WRITE, (req) => ({ id: B.cloneDocument(db, req.user.id, id(req)) })));
   api.post("/documents/:id/convert", docAction(DOC_WRITE, (req) => ({ id: B.convertDocument(db, req.user.id, id(req)) })));
