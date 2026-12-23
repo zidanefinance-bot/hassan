@@ -434,7 +434,11 @@ export function JobView() {
                       <select className="inline" value={it.procurement_status} onChange={(e) => act(() => api(`/job-items/${it.id}/procurement`, { method: "POST", body: { status: e.target.value } }), `Marked ${PROC[e.target.value][0].toLowerCase()}`)}>
                         {Object.entries(PROC).map(([s, [l]]) => <option key={s} value={s}>{l}</option>)}
                       </select>
-                    ) : <ProcBadge s={it.procurement_status} />}
+                    ) : <><ProcBadge s={it.procurement_status} />
+                      {/* delivered from our stock before anyone said so (stock went minus, bought later for stock): settle it now */}
+                      {can("buy") && !j.closed && it.delivered_qty > 0 && ["to_buy", "partial"].includes(it.procurement_status) && (
+                        <button className="btn sm ghost" title="It went from our stock: its cost counts at the stock rate" onClick={() => act(() => api(`/job-items/${it.id}/procurement`, { method: "POST", body: { status: "from_stock" } }), "Marked from our stock")}>Mark from stock</button>
+                      )}</>}
                   </td>
                   {can("ops.read") && <td className="r">{num(it.purchased_qty)}</td>}
                   {can("sales.read") && <td className="r">{num(it.delivered_qty)}</td>}
