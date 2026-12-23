@@ -16,7 +16,7 @@ export function companyLogo(co) {
   const m = /^data:image\/(png|jpe?g);base64,(.+)$/i.exec(co?.logo || "");
   return m ? Buffer.from(m[2], "base64") : null;
 }
-export const companyColor = (co) => (co?.key && co.key !== "zidane" ? (/^#[0-9a-f]{6}$/i.test(co.color || "") ? co.color : "#1F4E79") : RED);
+export const companyColor = (co) => (co?.key && co.key !== "zidane" ? (/^#[0-9a-f]{6}$/i.test(co.color || "") ? co.color : "#007A3F") : RED);
 const rs = (n) => `Rs ${Number(n || 0).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const qty = (n) => Number(n || 0).toLocaleString("en-PK", { maximumFractionDigits: 2 });
 const date = (d) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "");

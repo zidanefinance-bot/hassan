@@ -617,10 +617,10 @@ td.nowrap, .nowrap { white-space: nowrap; }
 .new-version { background: #1d2433; color: #fff; padding: 8px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; font-size: 14px; position: sticky; top: 0; z-index: 6; }
 
 /* two companies: Zidane Corporation / Pak Supplies */
-.badge.co-pak { background: #e3edf7; color: #1F4E79; text-transform: none; }
+.badge.co-pak { background: #e3f3ea; color: #007A3F; text-transform: none; }
 .badge.co-zidane { background: #fdecec; color: #C22A2F; text-transform: none; }
 .company-choice { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; background: #f6f7f9; }
 .company-choice.unset { background: #fff6e0; outline: 1px dashed #d9a400; }
 .company-choice .label { font-weight: 600; margin-right: 4px; }
-.btn.co-pak-on { background: #1F4E79; border-color: #1F4E79; color: #fff; }
+.btn.co-pak-on { background: #007A3F; border-color: #007A3F; color: #fff; }
 .company-filter { width: auto; }

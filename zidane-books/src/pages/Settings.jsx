@@ -241,7 +241,7 @@ export default function Settings() {
             <Field label="Address"><textarea rows={2} {...ps("address")} /></Field>
             <div className="row-2"><Field label="Phone"><input {...ps("phone")} /></Field><Field label="Email"><input {...ps("email")} /></Field></div>
             <div className="row-3"><Field label="Website"><input {...ps("website")} /></Field><Field label="NTN"><input {...ps("ntn")} /></Field><Field label="STRN"><input {...ps("strn")} /></Field></div>
-            <Field label="Logo (PNG / JPG, under 500 KB)" hint="Without a logo the name is printed in blue">
+            <Field label="Logo (PNG / JPG, under 500 KB)" hint="Without a logo the name is printed in green">
               <div className="with-btn">{pak.logo && <img src={pak.logo} alt="Pak Supplies logo" style={{ maxHeight: 48, maxWidth: 160, marginRight: 8 }} />}
                 <input type="file" accept="image/png,image/jpeg" onChange={(e) => pickLogo(e.target.files?.[0])} />
                 {pak.logo && <button type="button" className="btn ghost sm" onClick={() => setPak({ logo: "" })}>Remove</button>}</div>

@@ -5,8 +5,8 @@ import { setupWht } from "./wht.js";
 import { setupPdc } from "./pdc.js";
 import { setupLoans } from "./loans.js";
 import { setupPacks } from "./packs.js";
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { setupAccounts } from "./ledger.js";
 import { setupRation } from "./ration.js";
 
@@ -46,6 +46,18 @@ export function openDb(file = process.env.DB_FILE || "data/zidane-books.db") {
   const hadCategories = db.prepare("SELECT 1 FROM settings WHERE key = 'itemCategories'").get();
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
     db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)").run(k, JSON.stringify(v));
+  }
+  // Pak Supplies' letterhead as it is on Zoho (address, phone, green logo); empty fields only, what was typed stays
+  {
+    const r = db.prepare("SELECT value FROM settings WHERE key = 'companies'").get();
+    const cos = r ? JSON.parse(r.value) : {}, pak = cos.pak || {};
+    // once only: "logo" is never set until then (Remove in Settings leaves it as "")
+    if (pak.logo === undefined) {
+      const logoFile = join(import.meta.dirname, "pak-logo.png");
+      const logo = existsSync(logoFile) ? `data:image/png;base64,${readFileSync(logoFile).toString("base64")}` : "";
+      cos.pak = { ...DEFAULT_SETTINGS.companies.pak, ...Object.fromEntries(Object.entries(pak).filter(([, v]) => v)), logo };
+      db.prepare("INSERT INTO settings (key, value) VALUES ('companies', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(cos));
+    }
   }
   if (!hadCategories) tidyItems(db);
   setupRation(db); // ration kits, bags on Jobs and documents, packing progress
@@ -151,12 +163,13 @@ export const DEFAULT_SETTINGS = {
   companies: {
     pak: {
       name: "Pak Supplies",
-      address: "",
-      phone: "",
+      address: "B-55, Sector 31-D Korangi, Karachi",
+      phone: "0339-2639315",
       email: "",
       website: "",
       ntn: "067975-7",
       strn: "",
+      color: "#007A3F",
     },
   },
   currency: "PKR",
