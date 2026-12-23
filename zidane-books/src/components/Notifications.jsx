@@ -61,6 +61,7 @@ export default function Bell() {
     if (n.link) navigate(n.link);
   };
   const readAll = async () => { await api("/notifications/read", { method: "POST", body: { ids: "all" } }); load(); };
+  const clearAll = async () => { if (!confirm("Clear all notifications? The list will be empty.")) return; await api("/notifications/clear", { method: "POST" }); load(); };
   const enable = async () => {
     if (pushSupported()) {
       try { await enablePush(); setPushOn(true); setPerm("granted"); toast("Alerts on for this device"); } catch (x) { toast(x.message, "err"); setPerm(Notification.permission); }
@@ -74,7 +75,7 @@ export default function Bell() {
       </button>
       {open && (
         <div className="bell-panel" role="dialog" aria-label="Notifications">
-          <header><b>Notifications</b>{data.unread > 0 && <button className="btn sm ghost" onClick={readAll}>Mark all read</button>}</header>
+          <header><b>Notifications</b><span className="actions">{data.unread > 0 && <button className="btn sm ghost" onClick={readAll}>Mark all read</button>}{data.items.length > 0 && <button className="btn sm ghost" onClick={clearAll}>Clear all</button>}</span></header>
           {!pushOn && perm !== "denied" && perm !== "unsupported" && <button className="bell-enable" onClick={enable}>🔔 Turn on alerts on this device</button>}
           {data.items.length === 0 ? <p className="muted small pad">Nothing yet. When someone tags you or something needs you, it shows here.</p> : (
             <ul>

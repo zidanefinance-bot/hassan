@@ -146,3 +146,13 @@ test("invoice + customer PO in one PDF: the PO's PDF pages and photos follow the
   assert.deepEqual(PO.customerPoFiles(db, db.prepare("SELECT * FROM documents WHERE kind = 'dc' LIMIT 1").get()), [], "invoices only");
   void B;
 });
+
+test("the bell's 'Clear all' empties only your own notifications", async () => {
+  const { openDb } = await import("./db.js");
+  const C = await import("./collab.js");
+  const db = openDb(":memory:");
+  for (const [id, e] of [[1, "a@x.pk"], [2, "b@x.pk"]]) db.prepare("INSERT INTO users (id, name, email, role, password_hash) VALUES (?, 'U', ?, 'sales', 'x:y')").run(id, e);
+  for (const u of [1, 1, 2]) db.prepare("INSERT INTO notifications (user_id, kind, title) VALUES (?, 'test', 't')").run(u);
+  assert.equal(C.clearAll(db, 1), 2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM notifications").get().n, 1, "the other user's stays");
+});

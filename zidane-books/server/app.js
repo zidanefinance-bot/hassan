@@ -102,7 +102,7 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
   });
   api.use(requireUser);
   // Intern (view & print): every change is refused here, whatever button or link it came from; money reports too
-  const READONLY_WRITES = /^\/(auth\/(logout|password)|notifications\/read|push\/(subscribe|unsubscribe|test))$/;
+  const READONLY_WRITES = /^\/(auth\/(logout|password)|notifications\/(read|clear)|push\/(subscribe|unsubscribe|test))$/;
   const READONLY_HIDDEN = /^\/(reports\/(?!home$)|contacts\/\d+\/(statement|open-documents)|overdue-report|payments|pdcs|loans|expenses|accounts|journals|settings$)/;
   api.use((req, _res, next) => {
     if (!isReadOnly(req.user)) return next();
@@ -810,6 +810,7 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
   api.post("/comments", (req, res) => res.json({ id: C.addComment(db, req.user, req.body || {}) }));
   api.delete("/comments/:id", (req, res) => { C.deleteComment(db, req.user, id(req)); res.json({ ok: true }); });
   api.get("/notifications", (req, res) => { C.dailyAlerts(db); res.json(C.inbox(db, req.user.id)); });
+  api.post("/notifications/clear", (req, res) => res.json({ cleared: C.clearAll(db, req.user.id) }));
   api.post("/notifications/read", (req, res) => { C.markRead(db, req.user.id, req.body?.ids === "all" ? "all" : req.body?.ids); res.json({ ok: true }); });
 
   // ---- search everything from the top bar: Jobs (incl. customer PO #), documents, contacts, items. Filtered by role.
