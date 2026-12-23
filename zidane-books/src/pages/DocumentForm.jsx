@@ -4,6 +4,7 @@ import { addDays, api, Field, fmtDate, KIND, money, num, PageHead, today, useAut
 import Picker from "../components/Picker.jsx";
 import { cleanLine, guessCategory, learnedLines, missingLines, partyPreset, unitOf } from "../components/draftLines.js";
 import NewItems from "../components/NewItems.jsx";
+import { CompanyChoice, companyNames } from "../components/Company.jsx";
 import { ContactForm } from "./Contacts.jsx";
 import { ItemForm } from "./Items.jsx";
 import { readFiles } from "./Inbox.jsx";
@@ -12,6 +13,8 @@ const ISSUE_STATUS = { quote: "sent", invoice: "open", po: "issued", bill: "open
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const CONTACT_WRITE = { customer: ["sales.write"], supplier: ["ops.write", "buy"] };
 const canAddContact = (can, type) => CONTACT_WRITE[type].some(can);
+// customer paperwork carries Zidane's or Pak Supplies' letterhead; supplier paperwork is always Zidane's
+const COMPANY_KINDS = ["quote", "invoice", "dc", "credit_note"];
 export const contactOptions = (list) => (list || []).map((c) => ({ id: c.id, label: c.name, sub: [c.company, c.phone].filter(Boolean).join(" · "), search: `${c.company || ""} ${c.phone || ""}` }));
 export const itemOptions = (list) => (list || []).map((x) => ({ id: x.id, label: x.name, sub: [x.sku, x.track_stock ? `${num(x.stock_qty)} ${x.unit} in stock` : x.unit].filter(Boolean).join(" · "), search: `${x.sku || ""} ${x.category || ""}` }));
 const blankLine = () => ({ key: Math.random(), item_id: "", description: "", qty: 1, rate: 0, discount_pct: 0, tax_rate: 0 });
@@ -69,7 +72,7 @@ export default function DocumentForm({ kind }) {
     if (!id && settings.data && !doc) {
       const d = today();
       setDoc({ contact_id: params.get("contact") || "", job_id: params.get("job") || "", date: d, due_date: ["invoice", "bill"].includes(kind) ? addDays(d, settings.data.paymentTermsDays || 0) : "", credit_days: ["invoice", "bill"].includes(kind) ? settings.data.paymentTermsDays || 0 : "", reference: "", notes: "", terms: "",
-        doc_discount: 0, charges: 0, charges_label: "", adjustment: 0, return_stock: 1, lines: [blankLine()] });
+        doc_discount: 0, charges: 0, charges_label: "", adjustment: 0, return_stock: 1, company: "zidane", lines: [blankLine()] });
       // credit note from an invoice / vendor credit from a bill: start from its contact and lines
       const from = params.get("from");
       if (inboxId) api(`/inbox/${inboxId}`).then((m) => m.extraction && setDraft({ ...m.extraction, from: m.from_addr || (m.source === "email" ? "email" : "upload") })).catch(() => {});
@@ -99,6 +102,7 @@ export default function DocumentForm({ kind }) {
     setDoc((d) => ({
       ...d,
       contact_id: x.party_match_id ? String(x.party_match_id) : d.contact_id,
+      company: x.for_company === "pak" || x.for_company === "zidane" ? x.for_company : d.company,
       date: x.date || d.date,
       due_date: kind === "bill" && x.required_date ? x.required_date : termsDue || d.due_date,
       credit_days: x.payment_terms_days != null ? x.payment_terms_days : kind === "bill" && x.required_date ? Math.max(0, Math.round((Date.parse(x.required_date) - Date.parse(x.date || today())) / 864e5)) : d.credit_days,
@@ -201,7 +205,7 @@ export default function DocumentForm({ kind }) {
     const status = asEnquiry ? "enquiry" : issue ? ISSUE_STATUS[kind] : id ? doc.status : "draft";
     const body = { kind, contact_id: Number(doc.contact_id), date: doc.date, due_date: doc.due_date || null, ...(["invoice", "bill"].includes(kind) ? { credit_days: doc.credit_days === "" ? null : Number(doc.credit_days) } : {}), reference: doc.reference, ...(String(doc.number || "").trim() ? { number: String(doc.number).trim() } : {}), ...(kind === "invoice" ? { dc_numbers: doc.dc_numbers || "" } : {}), notes: doc.notes, terms: doc.terms, status, lines,
       doc_discount: doc.doc_discount, charges: doc.charges, charges_label: doc.charges_label, adjustment: doc.adjustment, return_stock: doc.return_stock ? 1 : 0,
-      ...(forJob ? { job_id: doc.job_id ? Number(doc.job_id) : null } : {}) };
+      ...(forJob ? { job_id: doc.job_id ? Number(doc.job_id) : null } : {}), ...(COMPANY_KINDS.includes(kind) ? { company: doc.company || "zidane" } : {}) };
     setBusy(true);
     try {
       const r = id ? await api(`/documents/${id}`, { method: "PUT", body }) : await api("/documents", { method: "POST", body });
@@ -239,6 +243,9 @@ export default function DocumentForm({ kind }) {
           {missingLines(doc.lines).length > 0 && <> <button className="btn sm" onClick={() => setNewItems(true)}>+ Add the {missingLines(doc.lines).length} new item(s) to my items</button></>}</div>
       )}
       <div className="card form doc-form">
+        {COMPANY_KINDS.includes(kind) && (lockedJob && dcJob.data
+          ? <CompanyChoice value={dcJob.data.company || "zidane"} onChange={() => {}} names={companyNames(settings.data)} disabled hint="Comes from the Job" />
+          : <CompanyChoice value={doc.company || "zidane"} onChange={(v) => set("company", v)} names={companyNames(settings.data)} disabled={id && doc.status && doc.status !== "draft" && doc.status !== "enquiry"} hint={id && doc.status && !["draft", "enquiry"].includes(doc.status) ? "Already issued" : null} />)}
         <div className="row-4">
           <Field label={`${K.contact === "customer" ? "Customer" : "Supplier"} *`} hint={lockedJob ? `Fixed: this is for ${doc.job_number || "a Job"}` : undefined}>
             <div className="with-btn">

@@ -1,7 +1,7 @@
 // Sending email (documents as PDF attachments) through the company's own mailbox (SMTP).
 // Settings come from the server environment: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM.
 import nodemailer from "nodemailer";
-import { getSetting, httpError, markSubmitted } from "./books.js";
+import { getSetting, httpError, markSubmitted, companyProfile } from "./books.js";
 import { documentPdf } from "./pdf.js";
 
 // tests swap in a fake transport that captures mail instead of sending it
@@ -26,7 +26,9 @@ export async function emailDocuments(db, userId, docIds, { to, cc, message } = {
   if (docs.some((d) => d.status === "draft" || d.status === "void")) throw httpError(400, "Issue the documents before emailing them");
   const toAddr = String(to || docs[0].contact_email || "").trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+(\s*,\s*[^@\s]+@[^@\s]+\.[^@\s]+)*$/.test(toAddr)) throw httpError(400, `No valid email for ${docs[0].contact_name}. Add it on the contact or type one.`);
-  const co = getSetting(db, "company") || {};
+  if (new Set(docs.map((d) => d.company)).size > 1) throw httpError(400, "Send one company's documents at a time (Zidane and Pak Supplies separately)");
+  // the email speaks for the company whose letterhead the documents carry
+  const co = companyProfile(db, docs[0].company);
   const names = docs.map((d) => `${LABEL[d.kind] || d.kind} ${d.number}`).join(" and ");
   const subject = `${names} from ${co.name || "Zidane Corporation"}`;
   const inv = docs.find((d) => d.kind === "invoice");

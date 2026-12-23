@@ -242,6 +242,16 @@ const termsDays = (t) => { const m = String(t || "").match(/(\d{1,3})\s*days?/i)
 const pick = (f, res) => { for (const re of res) for (const [k, v] of Object.entries(f)) if (re.test(k) && v && v !== "-") return v; return null; };
 
 // Returns the same shape the AI reader returns (see ai.js), or null if this isn't a readable order/bill
+// which of our two companies a paper is addressed to: Pak Supplies (or its NTN) vs Zidane
+const PAK = /pak\s*supplies|\b067975-?7\b/i;
+export function forCompany(supplierText, allText = "") {
+  if (supplierText && PAK.test(supplierText)) return "pak";
+  if (supplierText && /zidane/i.test(supplierText)) return "zidane";
+  if (PAK.test(allText) && !/zidane/i.test(allText)) return "pak";
+  if (/zidane/i.test(allText) && !PAK.test(allText)) return "zidane";
+  return "unknown";
+}
+
 export async function parseOrderPdf(buffer, { ourName = "zidane" } = {}) {
   let rows;
   try { rows = await pdfRows(buffer); } catch { return null; }
@@ -253,7 +263,7 @@ export async function parseOrderPdf(buffer, { ourName = "zidane" } = {}) {
   const isPo = /purchase\s*order|\bP\.?\s?O\.?\s*(#|no)/i.test(all);
   const supplierField = pick(f, [/^supplier(\s*name)?$/, /^vendor(\s*name)?$/, /^to$/]);
   // a PO addressed to us is a customer order; a bill/invoice addressed to us is a supplier bill
-  const docType = isPo && (!supplierField || supplierField.toLowerCase().includes(ourName)) ? "customer_order"
+  const docType = isPo && (!supplierField || supplierField.toLowerCase().includes(ourName) || PAK.test(supplierField)) ? "customer_order"
     : /invoice|bill|challan/i.test(all) ? "supplier_bill" : isPo ? "customer_order" : "other";
   // the issuing company is the first line of the letterhead that isn't the document title
   // the letterhead of the page that has the item table (a terms & conditions page may come first)
@@ -288,6 +298,7 @@ export async function parseOrderPdf(buffer, { ourName = "zidane" } = {}) {
     notes: [wrapped(rows, /^(description|subject|remarks?)$/i), bad ? `${bad} line(s) don't add up (qty × rate ≠ amount). Check them.` : null].filter(Boolean).join(". ") || null,
     // their item code column is read only to keep it out of the name: it is their numbering, not ours, so it isn't kept
     lines: lines.map((l) => ({ description: l.note ? `${l.description} (${l.note})` : l.description, qty: l.qty, unit: l.unit, rate: l.rate, tax_rate: l.tax_rate ?? null, item_match_id: null, match_confidence: "none" })),
+    for_company: forCompany(supplierField, all),
     reader: "pdf-text",
   };
 }

@@ -5,6 +5,7 @@ import { addDays, api, fmtDate, Loading, money, PageHead, today, useAuth, useLoa
 import Reveal from "../components/Reveal.jsx";
 import Ayah from "../components/Ayah.jsx";
 import FinanceHome from "./FinanceHome.jsx";
+import { CompanySplit } from "../components/Company.jsx";
 
 // period picker presets: [label, from, to]
 const monthStart = (d, back = 0) => { const x = new Date(d); x.setDate(1); x.setMonth(x.getMonth() - back); return x.toISOString().slice(0, 10); };
@@ -176,7 +177,8 @@ function FullHome({ onFinanceView }) {
               </div>
             )}
             <div className="stats">
-              {k.receivables !== undefined && <Stat label="Customer outstanding" value={money(k.receivables)} to={`/reports?tab=receivables${k.aging && (k.aging.buckets["1-30"] + k.aging.buckets["31-60"] + k.aging.buckets["61-90"] + k.aging.buckets["90+"]) > 0 ? "&overdue=1" : ""}`} sub={k.aging && (k.aging.buckets["31-60"] + k.aging.buckets["61-90"] + k.aging.buckets["90+"]) > 0 ? <span className="neg">{money(k.aging.buckets["31-60"] + k.aging.buckets["61-90"] + k.aging.buckets["90+"])} over 30 days late</span> : null} />}
+              {k.receivables !== undefined && <Stat label="Customer outstanding" value={money(k.receivables)} to={`/reports?tab=receivables${k.aging && (k.aging.buckets["1-30"] + k.aging.buckets["31-60"] + k.aging.buckets["61-90"] + k.aging.buckets["90+"]) > 0 ? "&overdue=1" : ""}`} sub={<>{k.aging && (k.aging.buckets["31-60"] + k.aging.buckets["61-90"] + k.aging.buckets["90+"]) > 0 ? <span className="neg">{money(k.aging.buckets["31-60"] + k.aging.buckets["61-90"] + k.aging.buckets["90+"])} over 30 days late</span> : null}{k.receivables_by_company?.pak > 0 && <><br /><CompanySplit split={k.receivables_by_company} money={money} /></>}</>} />}
+              {(k.receivables_by_company?.pak > 0 || k.sales_by_company?.pak > 0) && <Stat label="Pak Supplies" value={money(k.receivables_by_company?.pak || 0)} to="/reports?tab=receivables&company=pak" sub={<span className="muted">owed by customers · sales this month {money(k.sales_by_company?.pak || 0)}</span>} />}
               {k.payables !== undefined && <Stat label="Supplier payable" value={money(k.payables)} to="/reports?tab=payables" />}
               {k.orders_in_hand && <Stat label="Orders in hand (not invoiced yet)" value={money(k.orders_in_hand.to_invoice)} to="/jobs" sub={<span className="muted">{k.orders_in_hand.jobs} open Job{k.orders_in_hand.jobs === 1 ? "" : "s"} · total value {money(k.orders_in_hand.value)}</span>} />}
               {k.open_quotes !== undefined && <Stat label="Open enquiries & quotes" value={money(k.open_quotes)} to="/quotes" />}

@@ -123,7 +123,7 @@ export function financeHome(db) {
     cash: { now: start, after_12_weeks: weeks.at(-1).closing, first_short_week: firstShort ? { from: firstShort.from, closing: firstShort.closing } : null, lowest: Math.min(...weeks.map((w) => w.closing)) },
     weeks,
     customers: custList,
-    totals: { receivables: rec.total, overdue: round2(rec.documents.filter((d) => (d.due_date || d.date) < t).reduce((s, d) => s + d.balance, 0)), payables: pay.total, orders_in_hand: round2(inHand), stock },
+    totals: { receivables: rec.total, receivables_by_company: rec.by_company, overdue: round2(rec.documents.filter((d) => (d.due_date || d.date) < t).reduce((s, d) => s + d.balance, 0)), payables: pay.total, orders_in_hand: round2(inHand), stock },
     health: {
       month: { revenue: pm.revenue, gross_margin: pm.gross_margin, net_profit: pm.net_profit }, last_month: { revenue: plm.revenue, gross_margin: plm.gross_margin, net_profit: plm.net_profit },
       dso: sales90 ? Math.round(rec.total / (sales90 / 90)) : null,

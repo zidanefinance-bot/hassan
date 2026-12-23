@@ -2,7 +2,7 @@
 // Sales creates the Job from customer demand; Operations fulfils it (procurement, purchases, supplier bills,
 // direct costs, fulfilment status); Sales then raises the customer DC and invoice from it.
 import { tx } from "./db.js";
-import { dcShortfall, displayStatus, getSetting, httpError, log, nextNumber, PAID_SQL, round2, saveDocument, today } from "./books.js";
+import { COMPANY_KINDS, companyKey, companyName, companyNumber, dcShortfall, displayStatus, getSetting, httpError, log, nextNumber, PAID_SQL, round2, saveDocument, today } from "./books.js";
 import { DOC_READ } from "./collab.js";
 import { packOf, packUnitCost } from "./packs.js";
 import * as RA from "./ration.js";
@@ -64,8 +64,10 @@ export function createJob(db, userId, input) {
     if (q.status === "converted" || q.job_id) throw httpError(400, "A Job already exists for this quote");
     if (q.contact_id !== Number(input.customer_id)) throw httpError(400, "The quote is for a different customer");
   }
+  const quoteCompany = input.quote_id ? db.prepare("SELECT company FROM documents WHERE id = ?").get(input.quote_id)?.company : null;
+  const company = companyKey(input.company ?? quoteCompany);
   return tx(db, () => {
-    const number = nextNumber(db, "job");
+    const number = nextNumber(db, "job", company);
     const r = db.prepare(`INSERT INTO jobs (number, customer_id, quote_id, customer_po_number, customer_po_date, order_source, required_date, delivery_location, priority, fulfilment_type, instructions, created_by)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(number, input.customer_id, input.quote_id || null, input.customer_po_number || null, input.customer_po_date || null,
       input.order_source || "call", input.required_date || null, input.delivery_location || null, input.priority || "normal", input.fulfilment_type === "direct" ? "direct" : "stock", input.instructions || null, userId ?? null);
@@ -76,6 +78,8 @@ export function createJob(db, userId, input) {
       const ji = db.prepare("INSERT INTO job_items (job_id, item_id, description, qty, sale_rate, tax_rate) VALUES (?, ?, ?, ?, ?, ?)").run(id, i.item_id || null, i.description || null, Number(i.qty) || 0, Number(i.sale_rate ?? i.rate) || 0, Number(i.tax_rate) || 0);
       setLineWht(db, Number(ji.lastInsertRowid), i, input.customer_id);
     }
+    // whose order: chosen on the Job (or read off the customer's PO); a Job from a quote is the quote's company's
+    db.prepare("UPDATE jobs SET company = ? WHERE id = ?").run(company, id);
     if (input.quote_id) db.prepare("UPDATE documents SET status = 'converted', job_id = ? WHERE id = ? AND kind = 'quote'").run(id, input.quote_id);
     if (Number(input.freight_charge) > 0) db.prepare("UPDATE jobs SET freight_charge = ? WHERE id = ?").run(round2(Number(input.freight_charge)), id);
     // a ration order: N bags, each holding the lines divided by N; kit_id lets Purchasing pull the kit's packing materials for this many bags
@@ -95,7 +99,7 @@ export function jobFromQuote(db, userId, quoteId, extra = {}) {
   const scale = q.bags > 0 && bags > 0 ? bags / q.bags : 1;
   const lines = db.prepare("SELECT item_id, description, qty, rate AS sale_rate, tax_rate, discount_pct FROM document_lines WHERE document_id = ?").all(q.id)
     .map((l) => ({ ...l, qty: Math.round(l.qty * scale * 1000) / 1000, sale_rate: round2(l.sale_rate * (1 - l.discount_pct / 100)) }));
-  return createJob(db, userId, { customer_id: q.contact_id, quote_id: q.id, items: lines, instructions: q.notes, kit_name: q.kit_name, kit_id: q.kit_id, freight_charge: q.charges || 0, ...extra, bags });
+  return createJob(db, userId, { customer_id: q.contact_id, quote_id: q.id, items: lines, instructions: q.notes, kit_name: q.kit_name, kit_id: q.kit_id, freight_charge: q.charges || 0, company: q.company, ...extra, bags });
 }
 
 const step = (s) => OPS_STATUSES.indexOf(s);
@@ -236,7 +240,30 @@ export function updateJob(db, userId, id, input) {
     if (!newNumber || newNumber.length > 40) throw httpError(400, "Give the Job a number");
     if (db.prepare("SELECT 1 FROM jobs WHERE lower(number) = lower(?) AND id != ?").get(newNumber, id)) throw httpError(400, `${newNumber} is already another Job`);
   }
+  // the Job moves to the other company: only while its customer paperwork is still draft (an issued DC or invoice
+  // already went out on one company's letterhead and number)
+  const company = input.company === undefined ? job.company : companyKey(input.company);
+  const kinds = COMPANY_KINDS.filter((k) => k !== "quote").map((k) => `'${k}'`).join(",");
+  if (company !== job.company) {
+    const out = db.prepare(`SELECT number FROM documents WHERE job_id = ? AND kind IN (${kinds}) AND status NOT IN ('draft','void')`).all(id).map((d) => d.number);
+    if (out.length) throw httpError(400, `${out.join(", ")} already went out as ${companyName(db, job.company)}'s, so this Job can't move to ${companyName(db, company)}. Void ${out.length > 1 ? "them" : "it"} first.`);
+  }
   tx(db, () => {
+    if (company !== job.company) {
+      db.prepare("UPDATE jobs SET company = ? WHERE id = ?").run(company, id);
+      for (const d of db.prepare(`SELECT id, kind, number FROM documents WHERE job_id = ? AND kind IN (${kinds}) AND status = 'draft'`).all(id)) {
+        const n = companyNumber(db, d.kind, d.number, company);
+        const free = n === d.number || !db.prepare("SELECT 1 FROM documents WHERE kind = ? AND lower(number) = lower(?)").get(d.kind, n);
+        db.prepare("UPDATE documents SET company = ?, number = ? WHERE id = ?").run(company, free ? n : d.number, d.id);
+      }
+      // the Job's own number gains / loses the "PS" too (unless a new number was typed)
+      const jn = companyNumber(db, "job", job.number, company);
+      if (!newNumber && jn !== job.number && !db.prepare("SELECT 1 FROM jobs WHERE lower(number) = lower(?) AND id != ?").get(jn, id)) {
+        db.prepare("UPDATE jobs SET number = ? WHERE id = ?").run(jn, id);
+        db.prepare("UPDATE documents SET reference = ? WHERE job_id = ? AND reference = ?").run(jn, id, job.number);
+      }
+      log(db, userId, "changed company", "job", id, `${job.number}: ${companyName(db, job.company)} → ${companyName(db, company)}`);
+    }
     if (newNumber) {
       db.prepare("UPDATE jobs SET number = ? WHERE id = ?").run(newNumber, id);
       db.prepare("UPDATE documents SET reference = ? WHERE job_id = ? AND reference = ?").run(newNumber, id, job.number);

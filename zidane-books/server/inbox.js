@@ -147,10 +147,12 @@ function autoJob(db, m, x) {
     return true;
   }
   if (!x.lines.length || x.lines.some((l) => !l.item_match_id || l.match_confidence !== "high" || !(l.qty > 0))) return false;
+  // whose order it is must be printed on the PO (Zidane or Pak Supplies); if it isn't, a person picks it
+  if (x.for_company && x.for_company === "unknown") return false;
   const rateOf = db.prepare("SELECT sale_rate, tax_rate FROM items WHERE id = ?");
   const jobId = createJob(db, null, {
     customer_id: x.party_match_id, customer_po_number: x.reference, customer_po_date: x.date, required_date: x.required_date, delivery_location: x.delivery_location,
-    order_source: "formal PO", payment_terms_days: x.payment_terms_days ?? null, instructions: [x.buyer_name ? `Buyer: ${[x.buyer_name, x.contact_phone].filter(Boolean).join(", ")}` : null, x.notes].filter(Boolean).join("\n") || null,
+    order_source: "formal PO", company: x.for_company === "pak" ? "pak" : "zidane", payment_terms_days: x.payment_terms_days ?? null, instructions: [x.buyer_name ? `Buyer: ${[x.buyer_name, x.contact_phone].filter(Boolean).join(", ")}` : null, x.notes].filter(Boolean).join("\n") || null,
     items: x.lines.map((l) => { const it = rateOf.get(l.item_match_id); return { item_id: l.item_match_id, qty: l.qty, sale_rate: l.rate ?? it?.sale_rate ?? 0, tax_rate: l.tax_rate ?? it?.tax_rate ?? 0 }; }),
   });
   db.prepare("UPDATE inbox_messages SET status = 'done', result_kind = 'job', result_id = ?, handled_at = datetime('now') WHERE id = ?").run(jobId, m.id);

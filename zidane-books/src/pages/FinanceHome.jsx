@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { api, Field, fmtDate, Loading, money, PageHead, useLoad, useToast } from "../lib.jsx";
 import Reveal from "../components/Reveal.jsx";
 import Ayah from "../components/Ayah.jsx";
+import { CompanySplit } from "../components/Company.jsx";
 
 const short = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const nz = (v) => (v === null || v === undefined || v === "" ? "" : v);
@@ -98,7 +99,7 @@ export default function FinanceHome({ user, onFullView }) {
             <div className="stats">
               <Stat label="Bank + cash today" value={d.cash.now === null ? "Not set" : money(d.cash.now)} tone={d.cash.now < 0 ? "neg" : ""} sub={<span className="muted">{d.cash.now === null ? "Enter it under Assumptions" : `from ${fmtDate(d.assumptions.openingDate)} + money in/out since`}</span>} />
               <Stat label="Lowest in 12 weeks" value={money(d.cash.lowest)} tone={d.cash.lowest < 0 ? "neg" : "pos"} sub={<span className="muted">after 12 weeks {money(d.cash.after_12_weeks)}</span>} />
-              <Stat label="Customers owe" value={money(d.totals.receivables)} to="/reports?tab=receivables" sub={d.totals.overdue > 0 ? <span className="neg">{money(d.totals.overdue)} past due</span> : <span className="muted">nothing past due</span>} />
+              <Stat label="Customers owe" value={money(d.totals.receivables)} to="/reports?tab=receivables" sub={<>{d.totals.overdue > 0 ? <span className="neg">{money(d.totals.overdue)} past due</span> : <span className="muted">nothing past due</span>}{d.totals.receivables_by_company?.pak > 0 && <><br /><CompanySplit split={d.totals.receivables_by_company} money={money} /></>}</>} />
               <Stat label="We owe suppliers" value={money(d.totals.payables)} to="/reports?tab=payables" />
               <Stat label="Orders in hand" value={money(d.totals.orders_in_hand)} to="/jobs" sub={<span className="muted">not invoiced yet</span>} />
             </div>

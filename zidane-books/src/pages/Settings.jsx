@@ -209,6 +209,18 @@ export default function Settings() {
     try { await api("/settings", { method: "PUT", body: { ...s, expenseCategories: s.expenseCategories.map((x) => x.trim()).filter(Boolean), jobExpenseCategories: (s.jobExpenseCategories || []).map((x) => x.trim()).filter(Boolean), itemCategories: (s.itemCategories || []).map((x) => x.trim()).filter(Boolean) } }); toast("Settings saved"); state.reload(); } catch (x) { toast(x.message, "err"); }
   };
   const co = (k) => ({ value: s.company[k] || "", onChange: (e) => setS({ ...s, company: { ...s.company, [k]: e.target.value } }) });
+  // Pak Supplies: the other company in these books (its letterhead on its Jobs' quotes, DCs and invoices)
+  const pak = s?.companies?.pak || {};
+  const setPak = (patch) => setS({ ...s, companies: { ...(s.companies || {}), pak: { ...pak, ...patch } } });
+  const ps = (k) => ({ value: pak[k] || "", onChange: (e) => setPak({ [k]: e.target.value }) });
+  const pickLogo = (file) => {
+    if (!file) return;
+    if (!/^image\/(png|jpe?g)$/.test(file.type)) return toast("Pick a PNG or JPG picture", "err");
+    if (file.size > 500 * 1024) return toast("Keep the logo under 500 KB", "err");
+    const r = new FileReader();
+    r.onload = () => setPak({ logo: r.result });
+    r.readAsDataURL(file);
+  };
   return (
     <>
       <PageHead title="Settings"><button className="btn primary" onClick={save} disabled={!s}>Save settings</button></PageHead>
@@ -221,6 +233,19 @@ export default function Settings() {
             <div className="row-2"><Field label="Phone"><input {...co("phone")} /></Field><Field label="Email"><input {...co("email")} /></Field></div>
             <div className="row-3"><Field label="Website"><input {...co("website")} /></Field><Field label="NTN"><input {...co("ntn")} /></Field><Field label="STRN"><input {...co("strn")} /></Field></div>
             <Field label="Invoice footer"><input value={s.invoiceFooter || ""} onChange={(e) => setS({ ...s, invoiceFooter: e.target.value })} /></Field>
+          </section>
+          <section className="card form">
+            <h3>Pak Supplies (second company)</h3>
+            <p className="muted small">A Job marked Pak Supplies prints its quotes, DCs and invoices on this letterhead. Numbers stay in the same series as Zidane's, with PS after the prefix (INV-PS01043, DC-PS…, JOB-PS…).</p>
+            <Field label="Business name"><input {...ps("name")} /></Field>
+            <Field label="Address"><textarea rows={2} {...ps("address")} /></Field>
+            <div className="row-2"><Field label="Phone"><input {...ps("phone")} /></Field><Field label="Email"><input {...ps("email")} /></Field></div>
+            <div className="row-3"><Field label="Website"><input {...ps("website")} /></Field><Field label="NTN"><input {...ps("ntn")} /></Field><Field label="STRN"><input {...ps("strn")} /></Field></div>
+            <Field label="Logo (PNG / JPG, under 500 KB)" hint="Without a logo the name is printed in blue">
+              <div className="with-btn">{pak.logo && <img src={pak.logo} alt="Pak Supplies logo" style={{ maxHeight: 48, maxWidth: 160, marginRight: 8 }} />}
+                <input type="file" accept="image/png,image/jpeg" onChange={(e) => pickLogo(e.target.files?.[0])} />
+                {pak.logo && <button type="button" className="btn ghost sm" onClick={() => setPak({ logo: "" })}>Remove</button>}</div>
+            </Field>
           </section>
           <section className="card form">
             <h3>Numbering & terms</h3>

@@ -80,6 +80,9 @@ export function openDb(file = process.env.DB_FILE || "data/zidane-books.db") {
   if (!db.prepare("SELECT 1 FROM pragma_table_info('jobs') WHERE name = 'payment_terms_days'").get()) db.exec("ALTER TABLE jobs ADD COLUMN payment_terms_days INTEGER");
   if (!db.prepare("SELECT 1 FROM pragma_table_info('jobs') WHERE name = 'freight_charge'").get()) db.exec("ALTER TABLE jobs ADD COLUMN freight_charge REAL NOT NULL DEFAULT 0");
   if (!db.prepare("SELECT 1 FROM pragma_table_info('job_items') WHERE name = 'stock_rate'").get()) db.exec("ALTER TABLE job_items ADD COLUMN stock_rate REAL");
+  // two companies trade from these books: Zidane Corporation and Pak Supplies. A Job (and its customer paperwork) belongs to one
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('jobs') WHERE name = 'company'").get()) db.exec("ALTER TABLE jobs ADD COLUMN company TEXT NOT NULL DEFAULT 'zidane'");
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('documents') WHERE name = 'company'").get()) db.exec("ALTER TABLE documents ADD COLUMN company TEXT NOT NULL DEFAULT 'zidane'");
   setupAccounts(db); // Chart of Accounts, and "paid through" on money records made before it
   // "delivered" only comes from a signed DC: a Job whose signed DC was removed earlier steps back
   db.prepare(`UPDATE jobs SET ops_status = CASE WHEN EXISTS (SELECT 1 FROM documents d WHERE d.job_id = jobs.id AND d.kind = 'dc' AND d.status = 'issued') THEN 'dispatched' ELSE 'material_ready' END
@@ -142,6 +145,19 @@ export const DEFAULT_SETTINGS = {
     website: "zidane.com.pk",
     ntn: "",
     strn: "",
+  },
+  // the other company: its letterhead on its quotes, DCs, invoices and credit notes (numbers stay in Zidane's one series;
+  // Zidane's own details stay in "company")
+  companies: {
+    pak: {
+      name: "Pak Supplies",
+      address: "",
+      phone: "",
+      email: "",
+      website: "",
+      ntn: "067975-7",
+      strn: "",
+    },
   },
   currency: "PKR",
   taxes: [{ name: "GST", rate: 18 }, { name: "Reduced GST", rate: 10 }, { name: "Exempt", rate: 0 }],

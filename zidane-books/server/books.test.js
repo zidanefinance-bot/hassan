@@ -1691,3 +1691,52 @@ test("a PO's receiving slip lists each item once with its qty, never rates", asy
   const f = await receivingSlipPdf(db, doc);
   assert.ok(f.buffer.subarray(0, 5).toString() === "%PDF-" && f.filename === "Receiving-slip-PO-T1.pdf");
 });
+
+test("a Pak Supplies Job: one number series with PS after the prefix (JOB-PS…, DC-PS…); receivables show the split", async () => {
+  const { db, c, s: sup, i } = fresh();
+  const { forCompany } = await import("./poparse.js");
+  assert.equal(forCompany("PAK SUPPLIES NTN 067975-7"), "pak");
+  assert.equal(forCompany("ZIDANE CORPORATION"), "zidane");
+  assert.equal(forCompany(null, "Supplier: nobody"), "unknown");
+  const pak = J.createJob(db, 1, { customer_id: c, company: "pak", fulfilment_type: "direct", items: [{ item_id: i, qty: 5, sale_rate: 100 }] });
+  const zid = J.createJob(db, 1, { customer_id: c, fulfilment_type: "direct", items: [{ item_id: i, qty: 2, sale_rate: 100 }] });
+  assert.equal(db.prepare("SELECT company FROM jobs WHERE id = ?").get(zid).company, "zidane", "Zidane unless chosen");
+  for (const job of [pak, zid]) {
+    B.saveDocument(db, 1, { kind: "bill", contact_id: sup, job_id: job, status: "open", lines: [{ item_id: i, qty: job === pak ? 5 : 2, rate: 80 }] });
+    J.setItemProcurement(db, 1, db.prepare("SELECT id FROM job_items WHERE job_id = ?").get(job).id, "bought");
+    J.setOpsStatus(db, 1, job, "material_ready");
+  }
+  const dc = J.dcFromJob(db, 1, pak);
+  const d = db.prepare("SELECT number, company FROM documents WHERE id = ?").get(dc);
+  assert.equal(d.company, "pak");
+  assert.match(d.number, /^DC-PS\d{5}$/, "same DC series, PS after the prefix");
+  assert.match(db.prepare("SELECT number FROM jobs WHERE id = ?").get(pak).number, /^JOB-PS\d{5}$/);
+  assert.match(db.prepare("SELECT number FROM jobs WHERE id = ?").get(zid).number, /^JOB-\d{5}$/);
+  assert.equal(B.companyNumber(db, "invoice", "INV-01000", "pak"), "INV-PS01000");
+  assert.equal(B.companyNumber(db, "invoice", "INV-PS01000", "zidane"), "INV-01000");
+  // the invoice can carry the number Zoho gave it
+  const inv = B.saveDocument(db, 1, { kind: "invoice", contact_id: c, job_id: pak, number: "PS-260", status: "draft", lines: [{ item_id: i, qty: 5, rate: 100 }] });
+  assert.deepEqual({ ...db.prepare("SELECT number, company FROM documents WHERE id = ?").get(inv) }, { number: "PS-260", company: "pak" });
+  B.setStatus(db, 1, dc, "issued"); B.setStatus(db, 1, inv, "open");
+  const zinv = J.invoiceFromJob(db, 1, zid);
+  assert.match(db.prepare("SELECT number FROM documents WHERE id = ?").get(zinv).number, /^INV-\d{5}$/);
+  B.setStatus(db, 1, zinv, "open");
+  const r = R.receivables(db);
+  assert.deepEqual(r.by_company, { zidane: 200, pak: 500 });
+  assert.equal(R.receivables(db, { company: "pak" }).total, 500);
+  // an issued DC holds the Job to its company
+  assert.throws(() => J.updateJob(db, 1, pak, { company: "zidane" }), /already went out as Pak Supplies/);
+  // the PDF prints Pak Supplies, not Zidane
+  const { documentPdf } = await import("./pdf.js");
+  const p = await documentPdf(db, dc);
+  assert.ok(p.buffer.length > 1000);
+  // a Job with only drafts can move company: its number and its draft DC follow
+  const j2 = J.createJob(db, 1, { customer_id: c, company: "pak", items: [{ item_id: i, qty: 1, sale_rate: 10 }] });
+  const q2 = B.saveDocument(db, 1, { kind: "invoice", contact_id: c, job_id: j2, status: "draft", lines: [{ item_id: i, qty: 1, rate: 10 }] });
+  const before = db.prepare("SELECT number FROM jobs WHERE id = ?").get(j2).number;
+  J.updateJob(db, 1, j2, { company: "zidane" });
+  assert.equal(db.prepare("SELECT number FROM jobs WHERE id = ?").get(j2).number, before.replace("JOB-PS", "JOB-"));
+  assert.match(db.prepare("SELECT number, company FROM documents WHERE id = ?").get(q2).number, /^INV-\d{5}$/);
+  // a supplier bill stays Zidane's
+  assert.equal(db.prepare("SELECT company FROM documents WHERE kind = 'bill' AND job_id = ?").get(pak).company, "zidane");
+});

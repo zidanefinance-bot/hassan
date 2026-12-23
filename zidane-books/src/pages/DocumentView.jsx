@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, Badge, Field, fmtDate, KIND, label, Loading, Modal, money, num, PageHead, today, useAuth, useLoad, useToast, SHOW_AS_OPTIONS } from "../lib.jsx";
 import { ItemName } from "../components/ItemHistory.jsx";
 import ShareButton from "../components/ShareButton.jsx";
+import { CompanyBadge } from "../components/Company.jsx";
 import AccountSelect from "../components/AccountSelect.jsx";
 import { AllocationTable, ApplyCreditsModal, RefundModal } from "./Payments.jsx";
 import { PdcForm } from "./Pdcs.jsx";
@@ -179,7 +180,7 @@ export default function DocumentView({ kind }) {
       const phone = d.contact.phone?.replace(/\D/g, "").replace(/^0/, "92");
       return (
         <>
-          <PageHead title={<>{d.number}{K.contact === "customer" && (d.job?.customer_po_number || (d.reference && d.reference !== d.job?.number && d.reference)) && <span className="po-tag">PO {d.job?.customer_po_number || d.reference}</span>} <Badge status={d.display_status} />{d.verified_at && <span className="badge green">verified</span>}{d.submitted_date && <span className="badge blue">submitted</span>}{isCredit && d.status === "open" && d.balance > 0 && <span className="badge green">{money(d.balance)} unused</span>}</>}
+          <PageHead title={<>{d.number}<CompanyBadge company={d.company} />{K.contact === "customer" && (d.job?.customer_po_number || (d.reference && d.reference !== d.job?.number && d.reference)) && <span className="po-tag">PO {d.job?.customer_po_number || d.reference}</span>} <Badge status={d.display_status} />{d.verified_at && <span className="badge green">verified</span>}{d.submitted_date && <span className="badge blue">submitted</span>}{isCredit && d.status === "open" && d.balance > 0 && <span className="badge green">{money(d.balance)} unused</span>}</>}
             sub={`${K.label} · ${d.contact.name}${d.job ? ` · ${d.job.number}` : ""}`}>
             {writer && kind === "quote" && d.status === "enquiry" && <button className="btn primary" onClick={() => post("/status", { status: "sent" }, "Marked sent")}>Rates added, mark sent</button>}
             {writer && kind === "quote" && d.status === "sent" && <><button className="btn" onClick={() => post("/status", { status: "accepted" }, "Customer confirmed")}>Customer confirmed</button><button className="btn" onClick={() => post("/status", { status: "declined" }, "Marked declined")}>Declined</button></>}

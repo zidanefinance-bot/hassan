@@ -42,11 +42,36 @@ export function computeTotals(lines, extra = {}) {
   return { ...c, doc_discount, charges, adjustment, total: round2(c.total - doc_discount + charges + adjustment) };
 }
 
+// ---- companies: Zidane Corporation (the default) and Pak Supplies share these books. A Job belongs to one; its
+// quotes, DCs, invoices and credit notes carry its letterhead; numbers stay in the one series, Pak Supplies' with "PS" (INV-PS01043). Supplier paperwork stays Zidane's.
+export const COMPANY_KEYS = ["zidane", "pak"];
+export const COMPANY_KINDS = ["quote", "invoice", "dc", "credit_note"];
+export const companyKey = (v) => (COMPANY_KEYS.includes(v) ? v : "zidane");
+export function companyProfile(db, key) {
+  const k = companyKey(key);
+  if (k === "zidane") return { key: "zidane", ...(getSetting(db, "company") || {}) };
+  const other = getSetting(db, "companies")?.[k] || {};
+  return { key: k, ...other, name: other.name || "Pak Supplies" };
+}
+export const companyName = (db, key) => companyProfile(db, key).name;
+
+// A Pak Supplies record keeps the one number series, with "PS" after the prefix: INV-01043 → INV-PS01043 (DC-PS…, JOB-PS…)
+const PS = "PS";
+export function companyNumber(db, kind, number, company) {
+  const prefix = getSetting(db, "prefixes")?.[kind] || "";
+  const n = String(number || "");
+  if (!prefix || !n.startsWith(prefix)) return n; // a number typed by hand stays as typed
+  const rest = n.slice(prefix.length), tagged = rest.toUpperCase().startsWith(PS);
+  if (companyKey(company) === "pak") return tagged ? n : `${prefix}${PS}${rest}`;
+  return tagged ? `${prefix}${rest.slice(PS.length)}` : n;
+}
+
 // kind is a document kind or "job"
-export function nextNumber(db, kind) {
+export function nextNumber(db, kind, company = "zidane") {
   const prefixes = getSetting(db, "prefixes"), next = getSetting(db, "nextNumbers");
+  const tag = companyKey(company) === "pak" && (kind === "job" || COMPANY_KINDS.includes(kind)) ? PS : "";
   let n = next[kind] || 1, number;
-  do { number = `${prefixes[kind]}${String(n).padStart(5, "0")}`; n++; }
+  do { number = `${prefixes[kind]}${tag}${String(n).padStart(5, "0")}`; n++; }
   while (kind === "job" ? db.prepare("SELECT 1 FROM jobs WHERE number = ?").get(number) : db.prepare("SELECT 1 FROM documents WHERE kind = ? AND number = ?").get(kind, number));
   setSetting(db, "nextNumbers", { ...next, [kind]: n });
   return number;
@@ -294,6 +319,10 @@ export function saveDocument(db, userId, input, id = null) {
   const jobId = input.job_id === undefined ? existing?.job_id : input.job_id || null;
   if (jobId && jobId !== existing?.job_id && db.prepare("SELECT closed FROM jobs WHERE id = ?").get(jobId)?.closed) throw httpError(400, "That Job is closed");
   checkJobDocument(db, kind, input, existing, jobId ? Number(jobId) : null);
+  // whose paperwork: a Job's customer documents are its company's; otherwise what was chosen (supplier paperwork is Zidane's)
+  const jobCompany = jobId ? db.prepare("SELECT company FROM jobs WHERE id = ?").get(jobId)?.company : null;
+  const company = !COMPANY_KINDS.includes(kind) ? "zidane" : jobCompany ? companyKey(jobCompany) : companyKey(input.company ?? existing?.company);
+  if (existing && company !== existing.company && !["draft", "enquiry"].includes(existing.status)) throw httpError(400, `${existing.number} is already issued as ${companyName(db, existing.company)}'s. Void it and make a new one for ${companyName(db, company)}.`);
   if (kind === "bill" && input.reference?.trim()) {
     const dup = db.prepare("SELECT number FROM documents WHERE kind = 'bill' AND contact_id = ? AND lower(trim(reference)) = lower(trim(?)) AND status != 'void' AND id != ?").get(input.contact_id, input.reference, id || 0);
     if (dup) throw httpError(400, `This supplier's bill # ${input.reference.trim()} is already recorded as ${dup.number}`);
@@ -323,8 +352,10 @@ export function saveDocument(db, userId, input, id = null) {
           calc.doc_discount, calc.charges, input.charges_label || null, calc.adjustment, returnStock, id);
       db.prepare("DELETE FROM document_lines WHERE document_id = ?").run(id);
       if (input.number && String(input.number).trim() !== doc.number) renumber(db, userId, doc, input.number);
+      // a draft moved to the other company: its number gains / loses the "PS"
+      else if (company !== doc.company && companyNumber(db, kind, doc.number, company) !== doc.number) renumber(db, userId, doc, companyNumber(db, kind, doc.number, company));
     } else {
-      const number = input.number?.trim() ? checkNumber(db, kind, input.number) : nextNumber(db, kind);
+      const number = input.number?.trim() ? checkNumber(db, kind, input.number) : nextNumber(db, kind, company);
       const r = db.prepare(`INSERT INTO documents (kind, number, contact_id, date, due_date, status, notes, terms, reference, subtotal, discount_total, tax_total, total, source_id, job_id,
         doc_discount, charges, charges_label, adjustment, return_stock, created_by)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
@@ -341,6 +372,7 @@ export function saveDocument(db, userId, input, id = null) {
       db.prepare("INSERT INTO document_lines (document_id, item_id, description, qty, rate, discount_pct, tax_rate, cost_rate, amount, job_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .run(id, l.item_id || null, l.description || null, l.qty, l.rate, l.discount_pct, l.tax_rate, cost, l.amount, lineJob);
     }
+    db.prepare("UPDATE documents SET company = ? WHERE id = ?").run(company, id);
     doc = db.prepare("SELECT * FROM documents WHERE id = ?").get(id);
     applyStock(db, doc, calc.lines);
     if (kind === "dc") linkDcToInvoices(db, id);
@@ -615,7 +647,7 @@ export function cloneDocument(db, userId, id) {
   const days = c?.payment_terms_days ?? getSetting(db, "paymentTermsDays") ?? 0;
   const newId = saveDocument(db, userId, { kind: d.kind, contact_id: d.contact_id, status: d.kind === "quote" ? "draft" : "draft", date: today(),
     due_date: ["invoice", "bill"].includes(d.kind) ? new Date(Date.now() + days * 864e5).toISOString().slice(0, 10) : null,
-    notes: d.notes, terms: d.terms, doc_discount: d.doc_discount, charges: d.charges, charges_label: d.charges_label, adjustment: d.adjustment, return_stock: d.return_stock, lines,
+    notes: d.notes, terms: d.terms, doc_discount: d.doc_discount, charges: d.charges, charges_label: d.charges_label, adjustment: d.adjustment, return_stock: d.return_stock, lines, company: d.company,
   });
   if (d.bags > 0) db.prepare("UPDATE documents SET bags = ?, kit_name = ?, show_as = ? WHERE id = ?").run(d.bags, d.kit_name, d.show_as, newId);
   return newId;

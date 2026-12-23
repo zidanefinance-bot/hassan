@@ -38,9 +38,10 @@ export const Extraction = z.object({
   party_strn: z.string().nullable().describe("The customer's / supplier's sales tax registration number (not ours)"),
   party_address: z.string().nullable().describe("The customer's / supplier's own address (not Zidane's address, which may also be printed)"),
   notes: z.string().nullable().describe("Anything important that doesn't fit above: special instructions, missing information, doubts"),
+  for_company: z.enum(["zidane", "pak", "unknown"]).describe("Which of OUR two companies the paper is addressed to (the supplier / vendor named on a customer's PO, or the buyer on a supplier's bill): zidane = Zidane Corporation / Zidane Wholesale Solutions, pak = Pak Supplies. unknown if neither is named"),
 });
 
-const SYSTEM = `You read business paperwork for Zidane Corporation, a B2B grocery and FMCG supplier in Karachi, Pakistan.
+const SYSTEM = `You read business paperwork for Zidane Corporation, a B2B grocery and FMCG supplier in Karachi, Pakistan. The same team also trades as Pak Supplies (NTN 067975-7): a customer's PO may be addressed to either company.
 Messages may be in English, Urdu or Roman Urdu, and may be emails, WhatsApp-style text, photos of handwritten or printed paper, or PDFs.
 Extract what is actually written. Never invent quantities, rates or dates; use null when something isn't there.
 Match products to OUR ITEMS only when they are clearly the same product and pack size (e.g. "atta 10 kg bag" = "Super Fine Atta 10kg"); otherwise item_match_id = null.

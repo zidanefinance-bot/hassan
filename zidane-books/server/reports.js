@@ -38,7 +38,17 @@ function aging(rows, on = today()) {
 // unused advances plus unused credit notes / vendor credits
 const advances = (db, dir) => round2(db.prepare(`SELECT COALESCE(SUM(${UNUSED_SQL}), 0) AS v FROM payments p WHERE p.direction = ?`).get(dir).v
   + db.prepare(`SELECT COALESCE(SUM(${CREDIT_UNUSED_SQL}), 0) AS v FROM documents d WHERE d.kind = ? AND d.status = 'open'`).get(dir === "in" ? "credit_note" : "vendor_credit").v);
-export const receivables = (db) => ({ ...aging(balances(db, "invoice")), advances: advances(db, "in") });
+// how much of it is each company's (Zidane / Pak Supplies): one set of books, the split shown wherever money is
+export const byCompany = (rows, field = "balance") => {
+  const out = { zidane: 0, pak: 0 };
+  for (const r of rows) out[r.company === "pak" ? "pak" : "zidane"] = round2(out[r.company === "pak" ? "pak" : "zidane"] + (Number(r[field]) || 0));
+  return out;
+};
+export const receivables = (db, { company } = {}) => {
+  const all = balances(db, "invoice");
+  const rows = company === "pak" || company === "zidane" ? all.filter((d) => (d.company || "zidane") === company) : all;
+  return { ...aging(rows), advances: advances(db, "in"), by_company: byCompany(all), company: rows === all ? null : company };
+};
 export const payables = (db) => ({ ...aging(balances(db, "bill")), advances: advances(db, "out") });
 
 export function profitAndLoss(db, from, to) {
@@ -80,9 +90,10 @@ export function inventory(db) {
   return { items, total_value: round2(items.reduce((a, i) => a + i.stock_value, 0)), low_stock: items.filter((i) => i.low).length };
 }
 
-export function salesByCustomer(db, from, to) {
+export function salesByCustomer(db, from, to, company = null) {
+  const co = company === "pak" || company === "zidane" ? company : null;
   return db.prepare(`SELECT c.id, c.name, COUNT(d.id) AS invoices, SUM(d.subtotal - d.discount_total) AS sales, SUM(d.total) AS total
-    FROM documents d JOIN contacts c ON c.id = d.contact_id WHERE d.kind = 'invoice' AND d.${ISSUED} AND d.date BETWEEN ? AND ? GROUP BY c.id ORDER BY sales DESC`).all(from, to)
+    FROM documents d JOIN contacts c ON c.id = d.contact_id WHERE d.kind = 'invoice' AND d.${ISSUED} AND d.date BETWEEN ? AND ? ${co ? "AND d.company = ?" : ""} GROUP BY c.id ORDER BY sales DESC`).all(from, to, ...(co ? [co] : []))
     .map((r) => ({ ...r, sales: round2(r.sales), total: round2(r.total) }));
 }
 
@@ -122,8 +133,9 @@ export function salesTrend(db, months = 6) {
 }
 
 // Job profitability (Director / Accounts): revenue from Sales + costs from Operations, per Job
-export function jobProfit(db, from, to) {
-  return db.prepare("SELECT j.id, j.number, j.ops_status, j.closed, c.name AS customer_name FROM jobs j JOIN contacts c ON c.id = j.customer_id WHERE date(j.created_at) BETWEEN ? AND ? ORDER BY j.id DESC").all(from, to)
+export function jobProfit(db, from, to, company = null) {
+  const co = company === "pak" || company === "zidane" ? company : null;
+  return db.prepare(`SELECT j.id, j.number, j.ops_status, j.closed, j.company, c.name AS customer_name FROM jobs j JOIN contacts c ON c.id = j.customer_id WHERE date(j.created_at) BETWEEN ? AND ? ${co ? "AND j.company = ?" : ""} ORDER BY j.id DESC`).all(from, to, ...(co ? [co] : []))
     .map((j) => ({ ...j, ...jobEconomics(db, j.id) }));
 }
 
@@ -228,7 +240,11 @@ export function home(db, user, can, { from, to } = {}) {
   const kpis = {};
   if (can("sales.read")) {
     kpis.open_quotes = round2(db.prepare("SELECT COALESCE(SUM(total), 0) AS v FROM documents WHERE kind = 'quote' AND status IN ('enquiry','draft','sent','accepted')").get().v);
-    kpis.receivables = receivables(db).total;
+    const rc = receivables(db);
+    kpis.receivables = rc.total;
+    kpis.receivables_by_company = rc.by_company;
+    // this month's invoiced sales (ex-tax), per company
+    kpis.sales_by_company = byCompany(db.prepare("SELECT company, subtotal - discount_total AS v FROM documents WHERE kind = 'invoice' AND status = 'open' AND date BETWEEN ? AND ?").all(t.slice(0, 8) + "01", t), "v");
   }
   if (can("price.view")) {
     // orders in hand: what every open Job is worth at its selling rates (with tax), and how much of that isn't invoiced yet

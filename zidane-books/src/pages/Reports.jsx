@@ -2,6 +2,10 @@ import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Badge, fmtDate, KIND, Loading, money, num, PageHead, today, useAuth, useLoad } from "../lib.jsx";
 import StatementSend from "../components/StatementSend.jsx";
+import { CompanyBadge, CompanyFilter, companyNames } from "../components/Company.jsx";
+
+// reports that can show one company (Zidane / Pak Supplies) or both
+const BY_COMPANY = ["receivables", "job-profit", "sales-by-customer"];
 
 const TABS = [["pnl", "Profit & Loss", "reports.finance"], ["job-profit", "Job profit", "profit.view"], ["receivables", "Receivables", "*"], ["payables", "Payables", "reports.finance"], ["inventory", "Inventory", "reports.finance"], ["sales-by-customer", "Sales by customer", "*"], ["sales-by-item", "Sales by item", "reports.finance"], ["tax", "Sales tax", "reports.finance"], ["balance-sheet", "Balance sheet", "reports.finance"], ["trial-balance", "Trial balance", "reports.finance"]];
 const AS_OF = ["balance-sheet", "trial-balance"];
@@ -58,7 +62,7 @@ function Aging({ d, kind }) {
           <table className="table compact">
             <thead><tr><th>{isInv ? "Invoice" : "Bill"}</th><th>Date</th><th>{isInv ? "Customer PO" : "Ref"}</th><th>Due</th><th>Status</th><th className="r">Amount</th><th className="r">Balance</th></tr></thead>
             <tbody>{g.rows.map((x) => (
-              <tr key={x.id} className={x.due_in < 0 ? "row-late" : ""}><td><Link to={`/${KIND[kind].path}/${x.id}`}><b>{x.number}</b></Link></td><td className="nowrap">{fmtDate(x.date)}</td><td>{(isInv ? x.job_po || x.reference : x.reference) || "—"}</td>
+              <tr key={x.id} className={x.due_in < 0 ? "row-late" : ""}><td><Link to={`/${KIND[kind].path}/${x.id}`}><b>{x.number}</b></Link><CompanyBadge company={x.company} /></td><td className="nowrap">{fmtDate(x.date)}</td><td>{(isInv ? x.job_po || x.reference : x.reference) || "—"}</td>
                 <td className="nowrap">{x.due_date ? fmtDate(x.due_date) : "—"}</td>
                 <td>{x.due_in < 0 ? <span className="badge red">{-x.due_in} day{x.due_in === -1 ? "" : "s"} overdue</span> : x.due_in === 0 ? <span className="badge amber">due today</span> : <span className="muted small">due in {x.due_in} day{x.due_in === 1 ? "" : "s"}</span>}</td>
                 <td className="r">{money(x.total)}</td><td className="r"><b>{money(x.balance)}</b></td></tr>
@@ -114,7 +118,7 @@ function Report({ tab, data: d }) {
     <p className="muted small">Jobs created in the dates above. Click a heading to sort.</p>
     <div className="card flush"><table className="table">
       <thead><tr><th>Job</th><th>Customer</th><th>Status</th><th className="r">Revenue</th><th className="r">Purchases</th><th className="r">Direct costs</th><th className="r">Gross profit</th><th className="r">Margin</th></tr></thead>
-      <tbody>{d.map((j) => <tr key={j.id}><td><Link to={`/jobs/${j.id}`}>{j.number}</Link></td><td>{j.customer_name}</td><td><Badge status={j.ops_status} /></td>
+      <tbody>{d.map((j) => <tr key={j.id}><td><Link to={`/jobs/${j.id}`}>{j.number}</Link><CompanyBadge company={j.company} /></td><td>{j.customer_name}</td><td><Badge status={j.ops_status} /></td>
         <td className="r">{money(j.revenue_basis === "invoiced" ? j.invoiced_revenue : j.expected_revenue)}{j.revenue_basis === "expected" && <div className="muted small">expected</div>}</td>
         <td className="r">{money(j.purchases + j.stock_cost)}{j.cost_pending && <div className="neg small">cost pending</div>}</td><td className="r">{money(j.direct_costs)}</td>
         <td className={`r ${j.gross_profit < 0 ? "neg" : "pos"}`}><b>{money(j.gross_profit)}</b></td><td className="r">{j.margin_pct}%</td></tr>)}</tbody>
@@ -122,7 +126,7 @@ function Report({ tab, data: d }) {
     </table></div>
   </>);
   }
-  if (tab === "receivables") return <Aging d={d} kind="invoice" />;
+  if (tab === "receivables") return <>{d.by_company?.pak > 0 && !d.company && <p className="muted">Of {money(d.total)}: Zidane {money(d.by_company.zidane)} · Pak Supplies {money(d.by_company.pak)}</p>}<Aging d={d} kind="invoice" /></>;
   if (tab === "payables") return <Aging d={d} kind="bill" />;
   if (tab === "inventory") return (
     <>
@@ -214,7 +218,10 @@ export default function Reports() {
     else if (k !== "job-profit" && tab === "job-profit" && from === "2000-01-01") setFrom(today().slice(0, 8) + "01");
     setTab(k);
   };
-  const path = `/reports/${tab}${RANGED.includes(tab) ? `?from=${from}&to=${to}` : AS_OF.includes(tab) ? `?to=${to}` : ""}`;
+  const [company, setCompany] = useState(qs.get("company") || "");
+  const settings = useLoad("/settings");
+  const base = `/reports/${tab}${RANGED.includes(tab) ? `?from=${from}&to=${to}` : AS_OF.includes(tab) ? `?to=${to}` : ""}`;
+  const path = BY_COMPANY.includes(tab) && company ? `${base}${base.includes("?") ? "&" : "?"}company=${company}` : base;
   const loaded = useLoad(path);
   const state = loaded.path === path ? loaded : { ...loaded, data: null, loading: true }; // don't render one tab's data with another tab's view
   return (
@@ -224,6 +231,7 @@ export default function Reports() {
         {RANGED.includes(tab) && <select value={periods().find(([, f, t]) => f === from && t === to)?.[0] || ""} onChange={(e) => { const p = periods().find(([n]) => n === e.target.value); if (p) { setFrom(p[1]); setTo(p[2]); } }}>
           <option value="">Custom dates</option>{periods().map(([n]) => <option key={n}>{n}</option>)}</select>}
         {RANGED.includes(tab) && <><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /><span className="muted">to</span><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></>}
+        {BY_COMPANY.includes(tab) && <CompanyFilter value={company} onChange={setCompany} names={companyNames(settings.data)} />}
         <button className="btn" disabled={!state.data} onClick={() => csv(`zidane-${tab}-${today()}`, ...toCsv(tab, state.data))}>Export CSV</button>
         <button className="btn" onClick={() => window.print()}>Print</button>
       </PageHead>

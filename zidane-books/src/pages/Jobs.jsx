@@ -14,6 +14,7 @@ import Picker from "../components/Picker.jsx";
 import { contactOptions, itemOptions } from "./DocumentForm.jsx";
 import { cleanLine, guessCategory, learnedLines, missingLines, partyPreset, unitOf } from "../components/draftLines.js";
 import NewItems from "../components/NewItems.jsx";
+import { CompanyBadge, CompanyChoice, CompanyFilter, companyNames } from "../components/Company.jsx";
 
 const PRIORITY_TONE = { urgent: "red", high: "amber", normal: "grey", low: "grey" };
 // buying status of a Job line, in words everyone understands (not invoice words like "paid" / "overdue")
@@ -53,12 +54,15 @@ export default function Jobs() {
   const pick = (f) => { setFilter(f); try { localStorage.setItem("jobs:filter", f); } catch {} };
   const { can } = useAuth();
   const state = useLoad(`/jobs?q=${encodeURIComponent(q)}`);
+  const [company, setCompany] = useState("");
+  const settings = useLoad("/settings");
   const nav = useNavigate();
   const all = state.data || [];
   const test = FILTERS.find((f) => f[0] === filter)[2];
   return (
     <>
       <PageHead title="Jobs" sub="Every confirmed customer order becomes a Job. Sales creates it, Operations fulfils it.">
+        <CompanyFilter value={company} onChange={setCompany} names={companyNames(settings.data)} />
         <Search value={q} onChange={setQ} placeholder="Search PO #, job, customer or item…" />
         {can("sales.write") && <Link className="btn primary" to="/jobs/new">+ New Job</Link>}
       </PageHead>
@@ -66,12 +70,12 @@ export default function Jobs() {
         const n = all.filter(f).length;
         return <button key={k} className={`chip ${filter === k ? "on" : ""} ${k === "overdue" && n ? "alert" : ""}`} onClick={() => pick(k)}>{name} <span className="n">{n}</span></button>;
       })}</div>
-      <Loading state={state}>{(list) => { const rows = list.filter(test); return rows.length === 0 ? <div className="empty">{list.length ? "No Jobs in this filter." : "No Jobs yet."}</div> : (
+      <Loading state={state}>{(list) => { const rows = list.filter(test).filter((j) => !company || (j.company || "zidane") === company); return rows.length === 0 ? <div className="empty">{list.length ? "No Jobs in this filter." : "No Jobs yet."}</div> : (
         <div className="card flush"><table className="table">
           <thead><tr><th>Job</th><th>Created</th><th>Age</th><th>Customer PO</th><th>Customer</th><th>Needed by</th><th>Priority</th><th>Fulfilment</th><th className="r">Items</th>{can("sales.read") && <th>Customer side</th>}</tr></thead>
           <tbody>{rows.map((j) => { const a = age(j); return (
             <tr key={j.id} className="click" onClick={() => nav(`/jobs/${j.id}`)}>
-              <td><b>{j.number}</b>{j.fulfilment_type === "direct" && <span className="badge blue sm">direct</span>}{j.closed ? <span className="badge grey sm">closed</span> : null}
+              <td><b>{j.number}</b><CompanyBadge company={j.company} />{j.fulfilment_type === "direct" && <span className="badge blue sm">direct</span>}{j.closed ? <span className="badge grey sm">closed</span> : null}
                 {j.matched_items && <div className="small muted">{j.matched_items.map((m) => `${m.name} · ${num(m.qty)} ${m.unit}`).join(", ")}</div>}</td>
               <td className="nowrap">{fmtDate(karachiDay(j.created_at))}</td>
               <td className={`nowrap ${a.tone}`}>{a.text}</td>
@@ -103,7 +107,7 @@ export function JobForm() {
   const customers = useLoad("/contacts?type=customer");
   const items = useLoad("/items");
   const settings = useLoad("/settings");
-  const [f, setF] = useState({ customer_id: params.get("customer") || "", order_source: "call", customer_po_number: "", customer_po_date: "", required_date: "", delivery_location: "", priority: "normal", fulfilment_type: "stock", instructions: "", freight_charge: "", payment_terms_days: "", items: [blank()] });
+  const [f, setF] = useState({ customer_id: params.get("customer") || "", order_source: "call", customer_po_number: "", customer_po_date: "", required_date: "", delivery_location: "", priority: "normal", fulfilment_type: "stock", instructions: "", freight_charge: "", payment_terms_days: "", company: "", items: [blank()] });
   const [adding, setAdding] = useState(null); // null, or the customer name typed in the picker
   const [addingItem, setAddingItem] = useState(null); // null, or { line, name, preset }
   const [aiParty, setAiParty] = useState(null);
@@ -125,6 +129,8 @@ export function JobForm() {
         ...s, customer_id: x.party_match_id ? String(x.party_match_id) : s.customer_id, order_source: m.source === "email" ? (x.reference ? "formal PO" : "email") : m.source === "paste" ? "whatsapp" : x.reference ? "formal PO" : s.order_source,
         // the terms printed on the PO (Immediate = 0) win over the customer's usual credit days
         payment_terms_days: x.payment_terms_days ?? "",
+        // whose PO it is (the supplier printed on it): Zidane or Pak Supplies; unknown → asked on the form
+        company: x.for_company === "pak" || x.for_company === "zidane" ? x.for_company : s.company,
         customer_po_number: x.reference || "", customer_po_date: x.date || "", required_date: x.required_date || "", delivery_location: x.delivery_location || "",
         // for Operations: who to deal with at the customer, not the money terms
         instructions: [!x.party_match_id && x.party_name ? `Customer on paper: ${x.party_name}` : null, x.buyer_name ? `Buyer: ${[x.buyer_name, x.contact_phone].filter(Boolean).join(", ")}` : null, x.notes].filter(Boolean).join("\n"),
@@ -142,7 +148,7 @@ export function JobForm() {
     if (!editId) return;
     api(`/jobs/${editId}`).then((j) => setF({
       number: j.number, customer_id: String(j.customer_id), order_source: j.order_source, customer_po_number: j.customer_po_number || "", customer_po_date: j.customer_po_date || "",
-      required_date: j.required_date || "", delivery_location: j.delivery_location || "", priority: j.priority, fulfilment_type: j.fulfilment_type, instructions: j.instructions || "", freight_charge: j.freight_charge || "", payment_terms_days: j.payment_terms_days ?? "",
+      required_date: j.required_date || "", delivery_location: j.delivery_location || "", priority: j.priority, fulfilment_type: j.fulfilment_type, instructions: j.instructions || "", freight_charge: j.freight_charge || "", payment_terms_days: j.payment_terms_days ?? "", company: j.company || "zidane",
       items: j.items.map((it) => ({ key: it.id, id: it.id, item_id: it.item_id || "", description: it.item_id ? "" : it.name, qty: it.qty, sale_rate: it.sale_rate ?? 0, tax_rate: it.tax_rate ?? 0, wht_income_pct: it.wht_income_pct ?? "", wht_sales_pct: it.wht_sales_pct ?? "" })),
     })).catch((x) => setErr(x.message));
   }, [editId]);
@@ -154,6 +160,7 @@ export function JobForm() {
   const save = async () => {
     if (saving) return; // a double tap must not make two Jobs
     setErr("");
+    if (!f.company) return setErr("Whose order is this? Choose Zidane Corporation or Pak Supplies.");
     setSaving(true);
     try {
       // "Customer on paper" was only a hint while the customer wasn't picked
@@ -179,6 +186,7 @@ export function JobForm() {
       {aiFilled && <div className="ai-banner">✨ Filled from the customer's PO. Lines marked <span className="ai-flag">check</span> weren't matched to one of your items for sure. Pick the right item (it's remembered for next time) or add them as new items.
         {missingLines(f.items).length > 0 && <> <button className="btn sm" onClick={() => setCreating(true)}>+ Add the {missingLines(f.items).length} new item(s) to my items</button></>}</div>}
       <div className="card form">
+        <CompanyChoice value={f.company} onChange={(v) => setF((s) => ({ ...s, company: v }))} names={companyNames(settings.data)} read={aiFilled && f.company} />
         <div className="row-4">
           {editId ? <Field label="Customer"><input value={customers.data?.find((c) => String(c.id) === f.customer_id)?.name || ""} disabled /></Field> : <Field label="Customer *"><div className="with-btn"><Picker options={contactOptions(customers.data)} value={f.customer_id} onChange={(v) => setF((s) => ({ ...s, customer_id: String(v) }))} placeholder="Type customer name…" createLabel="customer" onCreate={(name) => setAdding(name)} /><button type="button" className="btn sm" title="New customer" onClick={() => setAdding("")}>+</button></div></Field>}
           <Field label="Order came by"><select {...set("order_source")}>{["call", "whatsapp", "email", "verbal", "repeat order", "tender", "contract", "formal PO", "walk-in"].map((s) => <option key={s}>{s}</option>)}</select></Field>
@@ -358,6 +366,7 @@ export function JobView() {
               <dl className="kv">
                 <dt>Needed by</dt><dd className={j.required_date && j.required_date < today() && step < 4 ? "neg" : ""}>{fmtDate(j.required_date)}</dd>
                 <dt>Priority</dt><dd><span className={`badge ${PRIORITY_TONE[j.priority]}`}>{j.priority}</span></dd>
+                <dt>Company</dt><dd><CompanyBadge company={j.company} always /> {j.company === "pak" ? "Pak Supplies: its DCs and invoices print on Pak Supplies' letterhead" : "Zidane Corporation"}</dd>
                 <dt>Fulfilment</dt><dd>{j.fulfilment_type === "direct" ? "Direct delivery from supplier" : "Through warehouse"}</dd>
                 <dt>Deliver to</dt><dd>{j.delivery_location || "—"}</dd>
                 <dt>Instructions</dt><dd>{j.instructions || "—"}</dd>

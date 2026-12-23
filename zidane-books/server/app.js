@@ -200,11 +200,20 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
     res.json(out);
   });
   api.put("/settings", requirePerm("admin"), (req, res) => {
-    const allowed = ["overdueReport", "morningBrief", "company", "taxes", "prefixes", "nextNumbers", "paymentTermsDays", "expenseCategories", "jobExpenseCategories", "itemCategories", "invoiceFooter", "autoJobFromPo", "apiKeyCreate", "financeAssumptions", "salesTargetMonthly", "expenseBudgets", "lowMarginPct", "dcSignDays"];
+    const allowed = ["overdueReport", "morningBrief", "company", "taxes", "prefixes", "nextNumbers", "paymentTermsDays", "expenseCategories", "jobExpenseCategories", "itemCategories", "invoiceFooter", "autoJobFromPo", "apiKeyCreate", "companies", "financeAssumptions", "salesTargetMonthly", "expenseBudgets", "lowMarginPct", "dcSignDays"];
     if ("itemCategories" in (req.body || {})) {
       const cats = [...new Set((req.body.itemCategories || []).map((c) => String(c).trim()).filter(Boolean))];
       if (!cats.length) throw httpError(400, "Keep at least one item category");
       req.body.itemCategories = cats;
+    }
+    if ("companies" in (req.body || {})) {
+      // only Pak Supplies' profile; its logo is a small PNG/JPEG kept in the settings
+      const cur = B.getSetting(db, "companies") || {};
+      const pak = { ...(cur.pak || {}), ...((req.body.companies || {}).pak || {}) };
+      if (!String(pak.name || "").trim()) throw httpError(400, "Give Pak Supplies a name");
+      if (pak.logo && !/^data:image\/(png|jpe?g);base64,/i.test(pak.logo)) throw httpError(400, "The logo must be a PNG or JPG picture");
+      if (pak.logo && pak.logo.length > 700000) throw httpError(400, "The logo is too big: keep it under 500 KB");
+      req.body.companies = { ...cur, pak };
     }
     for (const [k, v] of Object.entries(req.body || {})) if (allowed.includes(k)) B.setSetting(db, k, v);
     B.log(db, req.user.id, "updated settings", "settings", null, Object.keys(req.body || {}).join(", "));
@@ -454,8 +463,10 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
         return { ...d, paid: round2(d.paid), balance: left ?? round2(d.total - d.paid), display_status: B.displayStatus(d, d.paid, undefined, left) };
       });
     const status = req.query.status;
-    const out = seesMoney(req.user, SIDE[kind]) ? rows : rows.map((d) => ({ ...d, paid: undefined, balance: undefined, display_status: d.status }));
-    res.json(status ? out.filter((d) => d.display_status === status) : out);
+    const co = req.query.company === "pak" || req.query.company === "zidane" ? req.query.company : null;
+    const out = (co ? rows.filter((d) => d.company === co) : rows);
+    const shown = seesMoney(req.user, SIDE[kind]) ? out : out.map((d) => ({ ...d, paid: undefined, balance: undefined, display_status: d.status }));
+    res.json(status ? shown.filter((d) => d.display_status === status) : shown);
   });
   const loadDoc = (req, perms) => {
     const d = db.prepare("SELECT * FROM documents WHERE id = ?").get(id(req));
@@ -910,12 +921,12 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
   });
   api.get("/reports/pnl", requirePerm("reports.finance"), (req, res) => res.json(R.profitAndLoss(db, ...range(req))));
   api.get("/reports/tax", requirePerm("reports.finance"), (req, res) => res.json(R.taxSummary(db, ...range(req))));
-  api.get("/reports/receivables", (req, res) => { need(req.user, ["reports.finance", "sales.read"]); res.json(R.receivables(db)); });
+  api.get("/reports/receivables", (req, res) => { need(req.user, ["reports.finance", "sales.read"]); res.json(R.receivables(db, { company: req.query.company })); });
   api.get("/reports/payables", requirePerm("reports.finance"), (_req, res) => res.json(R.payables(db)));
   api.get("/reports/inventory", requirePerm("reports.finance"), (_req, res) => res.json(R.inventory(db)));
-  api.get("/reports/sales-by-customer", (req, res) => { need(req.user, ["reports.finance", "sales.read"]); res.json(R.salesByCustomer(db, ...range(req))); });
+  api.get("/reports/sales-by-customer", (req, res) => { need(req.user, ["reports.finance", "sales.read"]); res.json(R.salesByCustomer(db, ...range(req), req.query.company)); });
   api.get("/reports/sales-by-item", requirePerm("reports.finance"), (req, res) => res.json(R.salesByItem(db, ...range(req))));
-  api.get("/reports/job-profit", requirePerm("profit.view"), (req, res) => res.json(R.jobProfit(db, ...range(req))));
+  api.get("/reports/job-profit", requirePerm("profit.view"), (req, res) => res.json(R.jobProfit(db, ...range(req), req.query.company)));
 
   // ---- ration kits: what one bag holds and the rate of each item in it (Sales prices them; costs need cost.view)
   const kitShape = (req, k) => (can(req.user, "cost.view") ? k : { ...k, cost_per_bag: undefined, margin_per_bag: undefined, margin_pct: undefined, lines: k.lines.map(({ purchase_rate, ...l }) => l) });
