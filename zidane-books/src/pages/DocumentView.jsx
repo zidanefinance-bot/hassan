@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, Badge, Field, fmtDate, KIND, label, Loading, Modal, money, num, PageHead, today, useAuth, useLoad, useToast, SHOW_AS_OPTIONS } from "../lib.jsx";
 import { ItemName } from "../components/ItemHistory.jsx";
 import ShareButton from "../components/ShareButton.jsx";
-import { CompanyBadge } from "../components/Company.jsx";
+import { CompanyBadge, companyProfile } from "../components/Company.jsx";
 import AccountSelect from "../components/AccountSelect.jsx";
 import { AllocationTable, ApplyCreditsModal, RefundModal } from "./Payments.jsx";
 import { PdcForm } from "./Pdcs.jsx";
@@ -108,7 +108,7 @@ function waText(d, company) {
   const credited = (d.payments || []).filter((p) => p.source === "credit").reduce((t, p) => t + p.amount, 0);
   const cashPaid = Math.round(((d.paid || 0) - credited) * 100) / 100;
   const tail = isDc ? "" : `\n\nTotal: ${money(d.total)}${d.paid ? `${credited ? `\nLess ${d.kind === "bill" ? "vendor credit" : "credit note"}: ${money(credited)}` : ""}${cashPaid > 0.004 ? `\nPaid: ${money(cashPaid)}` : ""}\nBalance: ${money(d.balance)}` : ""}`;
-  return `${head}\n\n${lines}${tail}\n\n${company.phone} · ${company.website}`;
+  return `${head}\n\n${lines}${tail}\n\n${[company.phone, company.website].filter(Boolean).join(" · ")}`;
 }
 
 function EmailModal({ doc, onClose, onSent }) {
@@ -171,7 +171,7 @@ export default function DocumentView({ kind }) {
 
   return (
     <Loading state={state}>{(d) => {
-      const company = settings.data?.company || {};
+      const company = companyProfile(settings.data, d.company), isPak = d.company === "pak";
       const isMoney = ["invoice", "bill"].includes(kind);
       const isCredit = ["credit_note", "vendor_credit"].includes(kind);
       const isDc = kind === "dc";
@@ -236,8 +236,8 @@ export default function DocumentView({ kind }) {
           {d.pdcs?.length > 0 && <div className="pdc-on-bill no-print">✎ PDC given: {d.pdcs.map((p) => <Link key={p.id} to={`/pdcs?open=${p.id}`} style={{ marginRight: 12 }}>cheque {p.cheque_no} · {money(p.amount)} · dated {fmtDate(p.cheque_date)}</Link>)} Don't pay this bill again.</div>}
           <article className="paper">
             <header className="paper-head">
-              <div><img src="/logo.svg" alt="" className="paper-logo" /><div className="muted small">{company.address}<br />{company.phone} · {company.email}{company.ntn && <><br />NTN {company.ntn}{company.strn && ` · STRN ${company.strn}`}</>}</div></div>
-              <div className="r"><h2>{(kind === "quote" && d.status === "enquiry" ? "Enquiry" : K.label).toUpperCase()}</h2><b>{d.number}</b>
+              <div>{isPak ? (company.logo ? <img src={company.logo} alt="" className="paper-logo" /> : <h2 className="paper-co" style={{ color: company.color || "#1F4E79" }}>{company.name}</h2>) : <img src="/logo.svg" alt="" className="paper-logo" />}<div className="muted small">{company.address}{company.address && <br />}{[company.phone, company.email].filter(Boolean).join(" · ")}{company.ntn && <><br />NTN {company.ntn}{company.strn && ` · STRN ${company.strn}`}</>}</div></div>
+              <div className="r"><h2 style={isPak ? { color: company.color || "#1F4E79" } : undefined}>{(kind === "quote" && d.status === "enquiry" ? "Enquiry" : K.label).toUpperCase()}</h2><b>{d.number}</b>
                 <div className="muted small">Date: {fmtDate(d.date)}{d.kind === "invoice" && !d.submitted_date && d.credit_days != null ? <><br />Payment: {d.credit_days ? `${d.credit_days} days from receipt` : "on receipt"}</> : d.due_date && <><br />Due: {fmtDate(d.due_date)}{d.kind === "invoice" && d.credit_days != null && <span className="no-print muted"> ({d.credit_days} days from submission)</span>}</>}{d.reference && d.reference !== d.job?.customer_po_number && <><br />Ref: {d.reference}</>}{d.job?.customer_po_number && <><br />Customer PO: {d.job.customer_po_number}</>}{d.linked_numbers?.length > 0 && <><br />{kind === "dc" ? "Invoice" : "DC"}: {d.linked_numbers.join(", ")}</>}</div></div>
             </header>
             <div className="paper-to"><small className="muted">{K.contact === "customer" ? (isDc ? "Deliver to" : "Bill to") : "Supplier"}</small><b>{d.contact.name}</b>

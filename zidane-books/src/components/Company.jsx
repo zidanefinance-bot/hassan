@@ -5,6 +5,11 @@ import React from "react";
 
 export const companyNames = (settings) => ({ zidane: settings?.company?.name || "Zidane Corporation", pak: settings?.companies?.pak?.name || "Pak Supplies" });
 
+// the letterhead a customer document carries: Pak Supplies' profile for its records, else Zidane's
+export function companyProfile(settings, company) {
+  return company === "pak" ? { name: "Pak Supplies", ...(settings?.companies?.pak || {}) } : settings?.company || {};
+}
+
 // "PS" next to a Pak Supplies record; Zidane's (the usual case) carry nothing
 export function CompanyBadge({ company, always = false }) {
   if (company === "pak") return <span className="badge co-pak sm" title="Pak Supplies">PS</span>;
