@@ -6,6 +6,7 @@ import { setupPdc } from "./pdc.js";
 import { setupLoans } from "./loans.js";
 import { setupPacks } from "./packs.js";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { setupAccounts } from "./ledger.js";
 import { setupRation } from "./ration.js";
@@ -52,8 +53,14 @@ export function openDb(file = process.env.DB_FILE || "data/zidane-books.db") {
     const r = db.prepare("SELECT value FROM settings WHERE key = 'companies'").get();
     const cos = r ? JSON.parse(r.value) : {}, pak = cos.pak || {};
     // once only: "logo" is never set until then (Remove in Settings leaves it as "")
+    // Zoho's own logo file (500×500, the logo in a thin strip) uploaded as it is: use the same logo with the border cut away
+    const ZOHO_LOGO = "3446c7b59e68b7c83e4dc921a5c98236307e806f0c8b71eb9cf6e1b32143abe5";
+    const logoFile = join(import.meta.dirname, "pak-logo.png");
+    if (pak.logo && existsSync(logoFile) && createHash("sha256").update(pak.logo).digest("hex") === ZOHO_LOGO) {
+      cos.pak = { ...pak, logo: `data:image/png;base64,${readFileSync(logoFile).toString("base64")}` };
+      db.prepare("UPDATE settings SET value = ? WHERE key = 'companies'").run(JSON.stringify(cos));
+    }
     if (pak.logo === undefined) {
-      const logoFile = join(import.meta.dirname, "pak-logo.png");
       const logo = existsSync(logoFile) ? `data:image/png;base64,${readFileSync(logoFile).toString("base64")}` : "";
       cos.pak = { ...DEFAULT_SETTINGS.companies.pak, ...Object.fromEntries(Object.entries(pak).filter(([, v]) => v)), logo };
       db.prepare("INSERT INTO settings (key, value) VALUES ('companies', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(cos));

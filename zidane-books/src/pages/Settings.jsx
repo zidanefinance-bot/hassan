@@ -200,6 +200,33 @@ function OverdueReport({ s, setS }) {
   );
 }
 
+// a logo usually comes with a wide white / empty border (Zoho's is 500×500 with the logo in a thin strip):
+// cut it away so the logo prints at its real size
+function trimLogo(dataUrl) {
+  return new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+        const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+        const { data } = g.getImageData(0, 0, c.width, c.height);
+        let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+        for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+          const i = (y * c.width + x) * 4;
+          if (data[i + 3] > 20 && (data[i] < 235 || data[i + 1] < 235 || data[i + 2] < 235)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        }
+        if (x1 < 0) return ok(dataUrl);
+        const pad = 6; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(c.width - 1, x1 + pad); y1 = Math.min(c.height - 1, y1 + pad);
+        const o = document.createElement("canvas"); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+        o.getContext("2d").drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+        ok(o.toDataURL("image/png"));
+      } catch { ok(dataUrl); }
+    };
+    img.onerror = () => ok(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 export default function Settings() {
   const state = useLoad("/settings");
   const [s, setS] = useState(null);
@@ -218,7 +245,7 @@ export default function Settings() {
     if (!/^image\/(png|jpe?g)$/.test(file.type)) return toast("Pick a PNG or JPG picture", "err");
     if (file.size > 500 * 1024) return toast("Keep the logo under 500 KB", "err");
     const r = new FileReader();
-    r.onload = () => setPak({ logo: r.result });
+    r.onload = () => trimLogo(r.result).then((logo) => setPak({ logo }));
     r.readAsDataURL(file);
   };
   return (

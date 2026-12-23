@@ -62,7 +62,7 @@ export function documentPdf(db, docId) {
   // header: company left, document title right
   // the logo already carries the company name; without the file the name is printed instead
   if (co.key === "zidane" && existsSync(LOGO)) { pdf.image(LOGO, L, 44, { width: 150 }); pdf.y = 44 + 150 * (LOGO_H / LOGO_W) + 2; }
-  else if (coLogo) { try { pdf.image(coLogo, L, 44, { fit: [150, 60] }); pdf.y = 44 + 62; } catch { pdf.fillColor(ACCENT).font("Helvetica-Bold").fontSize(20).text(co.name, L, 48, { width: W * 0.6 }); } }
+  else if (coLogo) { try { pdf.image(coLogo, L, 40, { fit: [190, 72] }); pdf.y = 40 + 76; } catch { pdf.fillColor(ACCENT).font("Helvetica-Bold").fontSize(20).text(co.name, L, 48, { width: W * 0.6 }); } }
   else pdf.fillColor(ACCENT).font("Helvetica-Bold").fontSize(20).text(co.name || "Zidane Corporation", L, 48, { width: W * 0.6 });
   pdf.fillColor(MUTED).font("Helvetica").fontSize(9).text([co.address, co.phone, co.email, co.website, co.ntn && `NTN ${co.ntn}`, co.strn && `STRN ${co.strn}`].filter(Boolean).join("\n"), L, pdf.y + 4, { width: W * 0.6 });
   const headBottom = pdf.y;
