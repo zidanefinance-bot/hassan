@@ -156,6 +156,10 @@ export function inbox(db, userId, limit = 40) {
     items: db.prepare("SELECT n.*, u.name AS actor_name FROM notifications n LEFT JOIN users u ON u.id = n.actor_id WHERE n.user_id = ? ORDER BY n.id DESC LIMIT ?").all(userId, limit),
   };
 }
+// empties the bell: every notification of this user goes (their own list only)
+export function clearAll(db, userId) {
+  return db.prepare("DELETE FROM notifications WHERE user_id = ?").run(userId).changes;
+}
 export function markRead(db, userId, ids) {
   if (ids === "all") return db.prepare("UPDATE notifications SET read_at = datetime('now') WHERE user_id = ? AND read_at IS NULL").run(userId);
   for (const id of ids || []) db.prepare("UPDATE notifications SET read_at = datetime('now') WHERE id = ? AND user_id = ? AND read_at IS NULL").run(Number(id), userId);
