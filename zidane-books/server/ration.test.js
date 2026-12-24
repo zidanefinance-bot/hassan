@@ -209,3 +209,27 @@ test("packing sheet: PDF for a hamper Job and for a normal Job", async () => {
   const g = await packingSheetPdf(db, plain);
   assert.equal(g.buffer.subarray(0, 4).toString(), "%PDF", "every Job gets one");
 });
+
+test("store issue slip: packing entry takes the kit's packing material out of stock, prints a slip, and undoes cleanly", async () => {
+  const { db, cust } = setup();
+  const add = (name, cost, stock, unit = "pcs") => Number(db.prepare("INSERT INTO items (name, unit, purchase_rate, sale_rate, stock_qty) VALUES (?, ?, ?, 0, ?)").run(name, unit, cost, stock).lastInsertRowid);
+  const rice = add("Rice 5kg", 950, 1000), shopper = add("Shopper large", 12, 500), sticker = add("Sticker", 2, 300);
+  const kit = RA.saveKit(db, { name: "Bag with material", lines: [{ item_id: rice, qty: 1, rate: 1100 }, { item_id: shopper, qty: 1, rate: 0, internal: true }, { item_id: sticker, qty: 2, rate: 0, internal: true }] });
+  const jobId = J.jobFromQuote(db, 1, RA.quoteFromKit(db, 1, kit, { contact_id: cust, bags: 100 }));
+  const stock = (id) => db.prepare("SELECT stock_qty FROM items WHERE id = ?").get(id).stock_qty;
+  const pk = RA.addPacking(db, 1, jobId, { bags: 40, notes: "morning shift" });
+  assert.equal(stock(shopper), 460); assert.equal(stock(sticker), 220);
+  assert.equal(stock(rice), 1000, "goods leave on the DC, not here");
+  const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(jobId);
+  const st = RA.rationStatus(db, job);
+  assert.equal(st.packing[0].number, RA.slipNumber(pk));
+  assert.equal(st.packing[0].material_cost, 40 * 12 + 80 * 2);
+  assert.ok(J.jobEconomics(db, jobId).packing_cost >= 640, "the material counts in the Job's cost");
+  assert.throws(() => RA.addPacking(db, 1, jobId, { bags: 5, dc_id: 999999 }), /isn't one of this Job's/);
+  const { packingSlipPdf } = await import("./packingSheet.js");
+  const f = await packingSlipPdf(db, pk);
+  assert.equal(f.buffer.subarray(0, 4).toString(), "%PDF");
+  RA.deletePacking(db, 1, pk);
+  assert.equal(stock(shopper), 500); assert.equal(stock(sticker), 300);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_moves WHERE packing_id = ?").get(pk).n, 0);
+});
