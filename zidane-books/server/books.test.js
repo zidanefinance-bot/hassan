@@ -1740,3 +1740,17 @@ test("a Pak Supplies Job: one number series with PS after the prefix (JOB-PS…,
   // a supplier bill stays Zidane's
   assert.equal(db.prepare("SELECT company FROM documents WHERE kind = 'bill' AND job_id = ?").get(pak).company, "zidane");
 });
+
+test("the same item on two lines of a Job (bought + from stock) can be invoiced and delivered in full", () => {
+  const db = openDb(join(mkdtempSync(join(tmpdir(), "zb-")), "t.db"));
+  const c = db.prepare("INSERT INTO contacts (type, name) VALUES ('customer', 'Salt Co')").run().lastInsertRowid;
+  const i = db.prepare("INSERT INTO items (name, unit) VALUES ('Oil 1kg', 'ltr')").run().lastInsertRowid;
+  const j = J.createJob(db, null, { customer_id: c, items: [{ item_id: i, qty: 240, sale_rate: 503 }, { item_id: i, qty: 16, sale_rate: 503 }] });
+  const lines = [{ item_id: i, qty: 240, rate: 503 }, { item_id: i, qty: 16, rate: 503 }];
+  J.checkInvoiceQty(db, { job_id: j }, lines); // 256 of 240 + 16: fine
+  assert.throws(() => J.checkInvoiceQty(db, { job_id: j }, [{ item_id: i, qty: 257, rate: 503 }]), /Only 256 of Oil 1kg is left to invoice/);
+  B.saveDocument(db, null, { kind: "invoice", contact_id: c, job_id: j, status: "draft", lines });
+  assert.throws(() => J.checkInvoiceQty(db, { job_id: j }, [{ item_id: i, qty: 1, rate: 503 }]), /left to invoice/, "both lines billed already");
+  // and a DC can deliver both lines (a director: nothing marked bought here)
+  J.checkDcIssue(db, { job_id: j }, lines, { admin: true });
+});

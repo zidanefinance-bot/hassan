@@ -650,8 +650,14 @@ export function readyQty(db, jobId) {
 // Quantity rules for a Job's customer paperwork: a DC can't deliver more than was ordered (less what already went out),
 // and an invoice can't bill more than was delivered (or ordered, when the Job has no DC).
 function jobLineLimits(db, doc, lines) {
-  const items = db.prepare("SELECT ji.*, COALESCE(i.name, ji.description) AS name FROM job_items ji LEFT JOIN items i ON i.id = ji.item_id WHERE ji.job_id = ?").all(doc.job_id);
   const key = (x) => (x.item_id ? `i${x.item_id}` : `d${(x.description || "").toLowerCase()}`);
+  // the same item on two lines of a Job (e.g. 240 bought + 16 from stock) counts as one: their quantities add up
+  const byKey = new Map();
+  for (const ji of db.prepare("SELECT ji.*, COALESCE(i.name, ji.description) AS name FROM job_items ji LEFT JOIN items i ON i.id = ji.item_id WHERE ji.job_id = ?").all(doc.job_id)) {
+    const g = byKey.get(key(ji));
+    if (g) { g.qty = round2(g.qty + ji.qty); g.members.push(ji); } else byKey.set(key(ji), { ...ji, members: [ji] });
+  }
+  const items = [...byKey.values()];
   const sumOther = (kind, statuses) => {
     const rows = db.prepare(`SELECT l.item_id, l.description, SUM(l.qty) AS qty FROM document_lines l JOIN documents d ON d.id = l.document_id
       WHERE d.job_id = ? AND d.kind = ? AND d.status IN (${statuses.map(() => "?").join(",")}) AND d.id != ? GROUP BY l.item_id, l.description`).all(doc.job_id, kind, ...statuses, doc.id || 0);
@@ -672,7 +678,7 @@ export function checkDcIssue(db, doc, lines = null, { admin = false } = {}) {
     const left = round2(it.qty - (out[key(it)] || 0));
     if ((want[key(it)] || 0) > left + 0.001) throw httpError(400, `Only ${left} of ${it.name} is left to deliver on this Job`);
     // a director can send goods Operations hasn't marked yet
-    const inHand = round2(ready(it) - (out[key(it)] || 0));
+    const inHand = round2(Math.min(it.qty, it.members.reduce((t, m) => t + ready(m), 0)) - (out[key(it)] || 0));
     if (!admin && (want[key(it)] || 0) > inHand + 0.001) throw httpError(400, inHand > 0 ? `Only ${inHand} of ${it.name} is bought / in hand so far` : `${it.name} isn't bought yet. Operations marks it bought (or the material ready) first.`);
   }
 }
