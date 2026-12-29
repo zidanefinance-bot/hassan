@@ -70,11 +70,13 @@ export default function RationPanel({ job, onChange }) {
           <h4>Packing</h4>
           {r.packing.length === 0 ? <p className="muted small">Nothing packed yet.</p> : (
             <table className="table compact"><tbody>{r.packing.map((p) => (
-              <tr key={p.id}><td>{fmtDate(p.date)}</td><td className="r"><b>{num(p.bags)}</b> bags</td><td className="muted small">{p.notes}{p.by_name ? ` · ${p.by_name}` : ""}</td>
-                <td>{can("ops.write") && <button className="icon-btn" title="Remove" onClick={() => del(p)}>✕</button>}</td></tr>
+              <tr key={p.id}><td><b>{p.number}</b><div className="muted small">{fmtDate(p.date)}</div></td><td className="r"><b>{num(p.bags)}</b> bags</td>
+                <td className="small">{p.dc_number || p.point_name ? <>for <b>{p.dc_number || p.point_name}</b></> : <span className="muted">no DC yet</span>}<div className="muted">{p.notes}{p.by_name ? ` · ${p.by_name}` : ""}</div></td>
+                <td className="nowrap"><a className="btn sm" href={`/api/packing/${p.id}/slip.pdf`} target="_blank" rel="noreferrer" title="Store issue slip: what leaves the store for these bags">🖨 Slip</a>
+                  {can("ops.write") && <button className="icon-btn" title="Remove (packing material goes back to stock)" onClick={() => del(p)}>✕</button>}</td></tr>
             ))}</tbody></table>
           )}
-          <p className="muted small">Labour, packing material, loading and delivery for this order: add them with "+ Freight / direct cost". They count in the cost per bag.</p>
+          <p className="muted small">Each packing entry is a store issue slip (PK-…): print it for the store and the packing team. Its packing material (from the kit) leaves stock with it and counts in this Job's cost; the goods leave stock on the DC. Labour, loading and delivery: add them with "+ Freight / direct cost".</p>
         </div>
       </div>
       {points && <PointsModal job={job} onClose={() => setPoints(false)} onSaved={() => { setPoints(false); toast("Delivery points saved"); onChange(); }} />}
@@ -85,13 +87,20 @@ export default function RationPanel({ job, onChange }) {
 }
 
 function PackModal({ job, onClose, onSaved }) {
-  const [p, setP] = useState({ bags: job.ration.to_pack, date: today(), notes: "" });
+  const [p, setP] = useState({ bags: job.ration.to_pack, date: today(), notes: "", dc_id: "", point_id: "" });
+  const dcs = (job.documents || []).filter((d) => d.kind === "dc" && d.status !== "void");
+  const points = job.ration.points || [];
   const [err, setErr] = useState("");
   return (
     <Modal title="Record packing" onClose={onClose}>
       <form className="form" onSubmit={async (e) => { e.preventDefault(); try { await api(`/jobs/${job.id}/packing`, { method: "POST", body: p }); onSaved(); } catch (x) { setErr(x.message); } }}>
         <p className="muted">Left to pack: <b>{num(job.ration.to_pack)}</b> bags</p>
         <div className="row-2"><Field label="Bags packed *"><input type="number" min="1" step="1" value={p.bags} onChange={(e) => setP({ ...p, bags: e.target.value })} required autoFocus /></Field><Field label="Date"><input type="date" value={p.date} onChange={(e) => setP({ ...p, date: e.target.value })} /></Field></div>
+        <div className="row-2">
+          {dcs.length > 0 && <Field label="For DC (optional)"><select value={p.dc_id} onChange={(e) => setP({ ...p, dc_id: e.target.value })}><option value="">— not yet —</option>{dcs.map((d) => <option key={d.id} value={d.id}>{d.number} · {d.status}</option>)}</select></Field>}
+          {points.length > 0 && <Field label="For delivery point (optional)"><select value={p.point_id} onChange={(e) => setP({ ...p, point_id: e.target.value })}><option value="">—</option>{points.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>}
+        </div>
+        {job.ration.materials?.length > 0 && <p className="muted small">Leaves stock with this slip: {job.ration.materials.map((m) => `${num(m.per_bag * (Number(p.bags) || 0))} ${m.unit || ""} ${m.name}`).join(", ")}</p>}
         <Field label="Notes"><input value={p.notes} onChange={(e) => setP({ ...p, notes: e.target.value })} placeholder="Shift, team…" /></Field>
         {err && <div className="form-error">{err}</div>}
         <div className="form-actions"><button type="button" className="btn ghost" onClick={onClose}>Cancel</button><button className="btn primary">Save</button></div>

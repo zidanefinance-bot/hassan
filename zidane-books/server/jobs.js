@@ -468,6 +468,9 @@ export function jobEconomics(db, jobId) {
   const direct = round2(db.prepare("SELECT COALESCE(SUM(amount), 0) AS v FROM expenses WHERE job_id = ?").get(jobId).v);
   // packs: the shopper / pouch and the packing labour, per pack
   const packing = items.map((i) => { const pc = packUnitCost(db, i.item_id); return pc ? { name: i.item_name || i.description, qty: i.qty, material: round2(i.qty * pc.material), labour: round2(i.qty * pc.labour) } : null; }).filter(Boolean);
+  // ration bags: the packing material each store issue slip took (shoppers, sacks, stickers)
+  const slips = db.prepare("SELECT COALESCE(SUM(material_cost), 0) AS v, COALESCE(SUM(bags), 0) AS b FROM job_packing WHERE job_id = ?").get(jobId);
+  if (slips.v > 0) packing.push({ name: "Ration bags: packing material (store issue slips)", qty: round2(slips.b), material: round2(slips.v), labour: 0 });
   const packingCost = round2(packing.reduce((a, p) => a + p.material + p.labour, 0));
   const revenue = invoiced || expected;
   const cost = round2(purchases + fromStock + direct + packingCost);

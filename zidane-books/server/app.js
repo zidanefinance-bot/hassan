@@ -25,7 +25,7 @@ import { documentPdf } from "./pdf.js";
 import { statementPdf } from "./statementPdf.js";
 import * as OD from "./overdueReport.js";
 import * as PK from "./packs.js";
-import { packingSheetPdf } from "./packingSheet.js";
+import { packingSheetPdf, packingSlipPdf } from "./packingSheet.js";
 import { receivingSlipPdf } from "./receivingSlip.js";
 import * as AS from "./assistant.js";
 import * as L from "./ledger.js";
@@ -406,6 +406,15 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
   api.post("/jobs/:id/invoice", requirePerm("sales.write"), (req, res) => res.json({ id: J.invoiceFromJob(db, req.user.id, id(req), { bags: req.body?.bags, show_as: req.body?.show_as }) }));
   // ration orders: packing progress (Operations / the packing team), recorded in bags
   api.post("/jobs/:id/packing", (req, res) => { need(req.user, ["ops.write", "buy", "admin"]); res.json({ id: RA.addPacking(db, req.user.id, id(req), req.body || {}) }); });
+  api.get("/packing/:id/slip.pdf", async (req, res) => {
+    const p = db.prepare("SELECT job_id FROM job_packing WHERE id = ?").get(id(req));
+    if (!p) throw httpError(404, "Packing slip not found");
+    needJobs(req);
+    const f = await packingSlipPdf(db, id(req));
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `${req.query.download ? "attachment" : "inline"}; filename="${f.filename}"`);
+    res.send(f.buffer);
+  });
   api.delete("/packing/:id", (req, res) => { need(req.user, ["ops.write", "admin"]); RA.deletePacking(db, req.user.id, id(req)); res.json({ ok: true }); });
   // "Material arrived": delivery challan + invoice in one go, optionally emailed to the customer as PDFs
   api.post("/jobs/:id/deliver", requirePerm("sales.write"), async (req, res) => {

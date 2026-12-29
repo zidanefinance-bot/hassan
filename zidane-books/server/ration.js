@@ -35,6 +35,9 @@ export function setupRation(db) {
   if (!has("kit_items", "internal")) db.exec("ALTER TABLE kit_items ADD COLUMN internal INTEGER NOT NULL DEFAULT 0;");
   if (!has("jobs", "kit_id")) db.exec("ALTER TABLE jobs ADD COLUMN kit_id INTEGER REFERENCES kits(id);");
   if (!has("documents", "kit_id")) db.exec("ALTER TABLE documents ADD COLUMN kit_id INTEGER REFERENCES kits(id);");
+  // a packing entry is a store issue slip (PK-00012): which DC / delivery point it is for, and the packing material it took
+  if (!has("job_packing", "dc_id")) db.exec("ALTER TABLE job_packing ADD COLUMN dc_id INTEGER REFERENCES documents(id) ON DELETE SET NULL; ALTER TABLE job_packing ADD COLUMN point_id INTEGER REFERENCES job_delivery_points(id) ON DELETE SET NULL; ALTER TABLE job_packing ADD COLUMN material_cost REAL NOT NULL DEFAULT 0;");
+  if (!has("stock_moves", "packing_id")) db.exec("ALTER TABLE stock_moves ADD COLUMN packing_id INTEGER;");
   // the costs that vary per ration order, as Job cost types (added once; a director can rename or remove them)
   const row = db.prepare("SELECT value FROM settings WHERE key = 'jobExpenseCategories'").get();
   const flag = db.prepare("SELECT 1 FROM settings WHERE key = 'rationCostTypesAdded'").get();
@@ -129,12 +132,15 @@ export function rationStatus(db, job) {
   const contents = perBag(db, job);
   const materials = materialsNeeded(db, job);
   const pricePerBag = round2(contents.reduce((s, l) => s + l.per_bag * l.sale_rate, 0));
-  const packing = db.prepare("SELECT p.*, u.name AS by_name FROM job_packing p LEFT JOIN users u ON u.id = p.created_by WHERE job_id = ? ORDER BY date, id").all(job.id);
+  const packing = db.prepare(`SELECT p.*, u.name AS by_name, d.number AS dc_number, pt.name AS point_name FROM job_packing p LEFT JOIN users u ON u.id = p.created_by
+    LEFT JOIN documents d ON d.id = p.dc_id LEFT JOIN job_delivery_points pt ON pt.id = p.point_id WHERE p.job_id = ? ORDER BY p.date, p.id`).all(job.id)
+    .map((p) => ({ ...p, number: slipNumber(p.id) }));
   const inDraft = docBags(db, job.id, "dc", ["draft"]);
   return { bags: job.bags, kit_name: job.kit_name, packed, delivered, invoiced, in_draft_dc: inDraft, to_pack: round2(job.bags - packed), ready_to_send: round2(packed - delivered - inDraft), price_per_bag: pricePerBag, contents, materials, packing, points: deliveryPoints(db, job.id) };
 }
 
-export function addPacking(db, userId, jobId, { bags, date, notes }) {
+export const slipNumber = (id) => `PK-${String(id).padStart(5, "0")}`;
+export function addPacking(db, userId, jobId, { bags, date, notes, dc_id, point_id }) {
   const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(jobId);
   if (!isRation(job)) throw httpError(400, "This Job isn't a ration order");
   if (job.closed) throw httpError(400, "This Job is closed");
@@ -142,9 +148,28 @@ export function addPacking(db, userId, jobId, { bags, date, notes }) {
   if (!(n > 0)) throw httpError(400, "How many bags were packed?");
   const st = rationStatus(db, job);
   if (n > st.to_pack + 0.001) throw httpError(400, `Only ${st.to_pack} bags are left to pack on this order`);
-  const id = Number(db.prepare("INSERT INTO job_packing (job_id, date, bags, notes, created_by) VALUES (?, ?, ?, ?, ?)").run(jobId, date || today(), n, notes || null, userId ?? null).lastInsertRowid);
-  db.prepare("INSERT INTO activity (user_id, action, entity, entity_id, summary) VALUES (?, 'packed bags', 'job', ?, ?)").run(userId ?? null, jobId, `${n} bags packed`);
-  return id;
+  const dcId = Number(dc_id) || null, pointId = Number(point_id) || null;
+  if (dcId && !db.prepare("SELECT 1 FROM documents WHERE id = ? AND kind = 'dc' AND status != 'void' AND job_id = ?").get(dcId, jobId)) throw httpError(400, "That DC isn't one of this Job's");
+  if (pointId && !db.prepare("SELECT 1 FROM job_delivery_points WHERE id = ? AND job_id = ?").get(pointId, jobId)) throw httpError(400, "That delivery point isn't one of this Job's");
+  return tx(db, () => {
+    const day = date || today();
+    const id = Number(db.prepare("INSERT INTO job_packing (job_id, date, bags, notes, created_by, dc_id, point_id) VALUES (?, ?, ?, ?, ?, ?, ?)").run(jobId, day, n, notes || null, userId ?? null, dcId, pointId).lastInsertRowid);
+    // the packing material leaves the store now (the goods leave on the DC): shoppers, sacks, stickers × bags
+    let cost = 0;
+    for (const m of materialsNeeded(db, job)) {
+      if (!m.item_id) continue;
+      const it = db.prepare("SELECT stock_qty, track_stock, purchase_rate FROM items WHERE id = ?").get(m.item_id);
+      const qty = round2(m.per_bag * n);
+      if (!it || !(qty > 0)) continue;
+      cost += qty * (it.purchase_rate || 0);
+      if (!it.track_stock) continue;
+      db.prepare("INSERT INTO stock_moves (item_id, qty, reason, date, packing_id) VALUES (?, ?, ?, ?, ?)").run(m.item_id, -qty, `packing ${slipNumber(id)} · ${job.number}`, day, id);
+      db.prepare("UPDATE items SET stock_qty = stock_qty - ? WHERE id = ?").run(qty, m.item_id);
+    }
+    db.prepare("UPDATE job_packing SET material_cost = ? WHERE id = ?").run(round2(cost), id);
+    db.prepare("INSERT INTO activity (user_id, action, entity, entity_id, summary) VALUES (?, 'packed bags', 'job', ?, ?)").run(userId ?? null, jobId, `${slipNumber(id)}: ${n} bags packed`);
+    return id;
+  });
 }
 export function deletePacking(db, userId, packId) {
   const p = db.prepare("SELECT * FROM job_packing WHERE id = ?").get(packId);
@@ -152,7 +177,12 @@ export function deletePacking(db, userId, packId) {
   const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(p.job_id);
   const st = rationStatus(db, job);
   if (st.packed - p.bags < st.delivered - 0.001) throw httpError(400, "Those bags have already gone out on a delivery challan");
-  db.prepare("DELETE FROM job_packing WHERE id = ?").run(packId);
+  tx(db, () => {
+    // its packing material goes back on the shelf
+    for (const mv of db.prepare("SELECT item_id, qty FROM stock_moves WHERE packing_id = ?").all(packId)) db.prepare("UPDATE items SET stock_qty = stock_qty - ? WHERE id = ?").run(mv.qty, mv.item_id);
+    db.prepare("DELETE FROM stock_moves WHERE packing_id = ?").run(packId);
+    db.prepare("DELETE FROM job_packing WHERE id = ?").run(packId);
+  });
   db.prepare("INSERT INTO activity (user_id, action, entity, entity_id, summary) VALUES (?, 'removed packing entry', 'job', ?, ?)").run(userId ?? null, p.job_id, `${p.bags} bags`);
 }
 
