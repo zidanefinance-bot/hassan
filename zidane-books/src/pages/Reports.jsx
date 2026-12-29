@@ -7,9 +7,9 @@ import { CompanyBadge, CompanyFilter, companyNames } from "../components/Company
 // reports that can show one company (Zidane / Pak Supplies) or both
 const BY_COMPANY = ["receivables", "job-profit", "sales-by-customer"];
 
-const TABS = [["pnl", "Profit & Loss", "reports.finance"], ["job-profit", "Job profit", "profit.view"], ["receivables", "Receivables", "*"], ["payables", "Payables", "reports.finance"], ["inventory", "Inventory", "reports.finance"], ["sales-by-customer", "Sales by customer", "*"], ["sales-by-item", "Sales by item", "reports.finance"], ["tax", "Sales tax", "reports.finance"], ["balance-sheet", "Balance sheet", "reports.finance"], ["trial-balance", "Trial balance", "reports.finance"]];
+const TABS = [["pnl", "Profit & Loss", "reports.finance"], ["job-profit", "Job profit", "profit.view"], ["receivables", "Receivables", "*"], ["payables", "Payables", "reports.finance"], ["inventory", "Inventory", "reports.finance"], ["sales-by-customer", "Sales by customer", "*"], ["sales-by-item", "Sales by item", "reports.finance"], ["tax", "Sales tax", "reports.finance"], ["cash-flow", "Cash flow", "reports.finance"], ["balance-sheet", "Balance sheet", "reports.finance"], ["trial-balance", "Trial balance", "reports.finance"]];
 const AS_OF = ["balance-sheet", "trial-balance"];
-const RANGED = ["pnl", "job-profit", "sales-by-customer", "sales-by-item", "tax"];
+const RANGED = ["pnl", "job-profit", "sales-by-customer", "sales-by-item", "tax", "cash-flow"];
 // one-click periods next to the dates
 const iso = (d) => d.toISOString().slice(0, 10);
 function periods() {
@@ -162,6 +162,39 @@ function Report({ tab, data: d }) {
       </>}
     </dl><p className="muted small">A summary from your documents, to help with filing. Check figures with your tax advisor.</p></div>
   );
+  if (tab === "cash-flow") {
+    const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const label = (k) => `${M[Number(k.slice(5)) - 1]} ${k.slice(2, 4)}`;
+    const cell = (v, strong) => <td className={`r ${v < 0 ? "neg" : ""}`}>{Math.abs(v) < 0.005 ? "—" : strong ? <b>{money(v)}</b> : money(v)}</td>;
+    // each running total goes under the last section it covers that has any rows
+    const present = d.sections.map((s) => s.key);
+    const lastOf = (keys) => present.filter((k) => keys.includes(k)).at(-1);
+    const BIZ = ["customers", "suppliers", "expenses", "taxes"];
+    const subs = [{ k: "business", title: "= Cash from the business", after: lastOf(BIZ) }, { k: "after_home", title: "= After home & personal", after: lastOf([...BIZ, "home"]) }, { k: "after_loans", title: "= After loan instalments", after: lastOf([...BIZ, "home", "loans"]) }].filter((x) => x.after);
+    const Line = ({ title, arr, total, cls }) => <tr className={cls}><td>{title}</td>{arr.map((v, i) => <React.Fragment key={i}>{cell(v, true)}</React.Fragment>)}{cell(total, true)}</tr>;
+    return (<>
+      <div className="stats">
+        <div className="stat"><small>Cash at start</small><b>{money(d.totals.opening)}</b></div>
+        <div className="stat"><small>From the business</small><b className={d.totals.business < 0 ? "neg" : "pos"}>{money(d.totals.business)}</b></div>
+        <div className="stat"><small>After home &amp; loan instalments</small><b className={d.totals.after_loans < 0 ? "neg" : "pos"}>{money(d.totals.after_loans)}</b></div>
+        <div className="stat"><small>Cash at end</small><b>{money(d.totals.closing)}</b></div>
+      </div>
+      <div className="card flush"><table className="table compact">
+        <thead><tr><th>Money in (+) / out (−)</th>{d.months.map((m) => <th key={m.key} className="r">{label(m.key)}</th>)}<th className="r">Total</th></tr></thead>
+        <tbody>
+          <Line title="Cash at start" arr={d.opening} total={d.totals.opening} cls="sub" />
+          {d.sections.map((s) => <React.Fragment key={s.key}>
+            <tr className="sub"><td><b>{s.title}</b></td>{s.amounts.map((v, i) => <React.Fragment key={i}>{cell(v, true)}</React.Fragment>)}{cell(s.total, true)}</tr>
+            {s.rows.map((r) => <tr key={r.account_id}><td className="indent"><Link to={`/accounts/${r.account_id}`}>{r.name}</Link></td>{r.amounts.map((v, i) => <React.Fragment key={i}>{cell(v)}</React.Fragment>)}{cell(r.total)}</tr>)}
+            {subs.filter((x) => x.after === s.key).map((x) => <Line key={x.k} title={x.title} arr={d[x.k]} total={d.totals[x.k]} cls="sub" />)}
+          </React.Fragment>)}
+          <Line title="Net change in cash" arr={d.net} total={d.totals.net} cls="sub" />
+          <Line title="Cash at end" arr={d.closing} total={d.totals.closing} cls="sub" />
+        </tbody>
+      </table></div>
+      <p className="muted small">Every rupee that went into or out of a cash, bank or wallet account, sorted by what it was for. Loan instalments show as loan repaid (the principal, not an expense) here, and their interest under business expenses. Transfers between your own accounts are left out. Cash at end = {d.money.map((a) => `${a.name} ${money(a.balance)}`).join(" + ")}.</p>
+    </>);
+  }
   if (tab === "balance-sheet") {
     const Section = ({ title, rows, total }) => (
       <><dt className="sub">{title}</dt><dd className="sub">{money(total)}</dd>
@@ -199,6 +232,7 @@ function toCsv(tab, d) {
   if (tab === "sales-by-customer") return [["Customer", "Invoices", "Sales", "Total"], d.map((r) => [r.name, r.invoices, r.sales, r.total])];
   if (tab === "sales-by-item") return [["Item", "Qty", "Sales", "Cost", "Profit"], d.map((r) => [r.name, r.qty, r.sales, r.cost, r.profit])];
   if (tab === "job-profit") return [["Job", "Customer", "Status", "Revenue", "Purchases", "Direct costs", "Gross profit", "Margin %"], d.map((j) => [j.number, j.customer_name, j.ops_status, j.revenue_basis === "invoiced" ? j.invoiced_revenue : j.expected_revenue, j.purchases + j.stock_cost, j.direct_costs, j.gross_profit, j.margin_pct])];
+  if (tab === "cash-flow") return [["Section", "Account", ...d.months.map((m) => m.key), "Total"], [["Cash at start", "", ...d.opening, d.totals.opening], ...d.sections.flatMap((s) => [[s.title, "", ...s.amounts, s.total], ...s.rows.map((r) => [s.title, r.name, ...r.amounts, r.total])]), ["Cash from the business", "", ...d.business, d.totals.business], ["After home & personal", "", ...d.after_home, d.totals.after_home], ["After loan instalments", "", ...d.after_loans, d.totals.after_loans], ["Net change", "", ...d.net, d.totals.net], ["Cash at end", "", ...d.closing, d.totals.closing]]];
   if (tab === "trial-balance") return [["Code", "Account", "Debit", "Credit"], d.rows.map((r) => [r.code, r.name, r.debit, r.credit])];
   if (tab === "balance-sheet") return [["Section", "Account", "Balance"], [...d.assets.map((a) => ["Assets", a.name, a.balance]), ...d.liabilities.map((a) => ["Liabilities", a.name, a.balance]), ...d.equity.map((a) => ["Equity", a.name, a.balance]), ["Equity", "Profit to date", d.profit_to_date]]];
   return [["Line", "Amount"], [["Output tax", d.output_tax], ["Input tax", d.input_tax], ["Net payable", d.net_payable]]];

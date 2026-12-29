@@ -1046,6 +1046,7 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
   });
   api.get("/reports/trial-balance", (req, res) => { books(req); res.json(L.trialBalance(db, req.query.to || today())); });
   api.get("/reports/balance-sheet", (req, res) => { books(req); res.json(L.balanceSheet(db, req.query.to || today())); });
+  api.get("/reports/cash-flow", (req, res) => { books(req); res.json(L.cashFlow(db, req.query.from || `${today().slice(0, 8)}01`, req.query.to || today())); });
 
   // ---- in-app assistant (chat). Not callable by API keys or by the assistant itself.
   const noHelpers = (req) => { if (req.viaApi) throw httpError(403, "Use the assistant from the app"); };

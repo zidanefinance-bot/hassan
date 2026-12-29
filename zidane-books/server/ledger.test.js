@@ -154,3 +154,38 @@ test("pending transfers: saved once, recorded once (with a bank charge), never b
   assert.ok(L.trialBalance(db, "2999-12-31").balanced);
   assert.throws(() => L.addPendingTransfers(db, 1, [{ from_account_id: a, to_account_id: a, amount: 5, date: "2026-11-03" }]), /two different/);
 });
+
+test("cash flow: opening + net = closing, transfers drop out, loan instalments split into repaid and interest", () => {
+  const db = openDb(":memory:");
+  db.prepare("INSERT INTO users (id, name, email, role, password_hash) VALUES (1, 'T', 't@x.pk', 'director', 'x:y')").run();
+  const acc = (code, name, type, kind = "other") => Number(db.prepare("INSERT INTO accounts (code, name, type, kind) VALUES (?, ?, ?, ?)").run(code, name, type, kind).lastInsertRowid);
+  const bank = acc("1330", "Faysal", "asset", "bank"), hbl = acc("1340", "HBL", "asset", "bank");
+  const loan = acc("2310", "Loan HBL", "liability"), interest = acc("6210", "Interest", "expense"), home = acc("6230", "Home & family expenses", "expense"), mach = acc("1380", "Machine advance", "asset");
+  const opening = db.prepare("SELECT id FROM accounts WHERE system_key = 'opening'").get().id;
+  const c = Number(db.prepare("INSERT INTO contacts (type, name) VALUES ('customer', 'Cust')").run().lastInsertRowid);
+  L.saveJournal(db, 1, { date: "2026-10-19", memo: "opening", lines: [{ account_id: bank, debit: 1000 }, { account_id: opening, credit: 1000 }] });
+  L.saveJournal(db, 1, { date: "2026-10-25", memo: "loan in", lines: [{ account_id: hbl, debit: 50000 }, { account_id: loan, credit: 50000 }] });
+  const inv = B.saveDocument(db, 1, { kind: "invoice", contact_id: c, status: "open", lines: [{ description: "x", qty: 1, rate: 20000 }] });
+  B.recordPayment(db, 1, { direction: "in", document_id: inv, amount: 19000, wht_income: 1000, account_id: bank, mode: "bank", date: "2026-11-05" });
+  L.transfer(db, 1, { from_account_id: hbl, to_account_id: bank, amount: 5000, date: "2026-11-06" });
+  L.saveJournal(db, 1, { date: "2026-11-30", memo: "instalment", lines: [{ account_id: loan, debit: 1800 }, { account_id: interest, debit: 200 }, { account_id: hbl, credit: 2000 }] });
+  L.saveJournal(db, 1, { date: "2026-11-20", memo: "home", lines: [{ account_id: home, debit: 3000 }, { account_id: bank, credit: 3000 }] });
+  L.saveJournal(db, 1, { date: "2026-12-02", memo: "machine", lines: [{ account_id: mach, debit: 4000 }, { account_id: bank, credit: 4000 }] });
+  const cf = L.cashFlow(db, "2026-10-20", "2026-12-31");
+  assert.deepEqual(cf.months.map((m) => m.key), ["2026-10", "2026-11", "2026-12"]);
+  assert.equal(cf.opening[0], 1000, "cash before the period");
+  const sec = (k) => cf.sections.find((s) => s.key === k);
+  assert.equal(sec("customers").total, 20000, "the invoice settled");
+  assert.equal(sec("taxes").total, -1000, "tax withheld by the customer");
+  assert.equal(sec("loans").amounts[0], 50000, "loan received in October");
+  assert.equal(sec("loans").amounts[1], -1800, "principal repaid");
+  assert.equal(sec("expenses").total, -200, "interest is an expense");
+  assert.equal(sec("home").total, -3000);
+  assert.equal(sec("assets").total, -4000);
+  assert.equal(cf.totals.net, 20000 - 1000 + 50000 - 2000 - 3000 - 4000, "the transfer drops out");
+  assert.equal(cf.totals.closing, round(cf.totals.opening + cf.totals.net));
+  const money = L.balances(db, { to: "2026-12-31" }).filter((a) => a.kind === "bank" || a.kind === "cash").reduce((x, a) => x + a.balance, 0);
+  assert.equal(cf.totals.closing, round(money), "closing = what is in the money accounts");
+  assert.equal(cf.totals.after_loans, 20000 - 1000 - 200 - 3000 + 50000 - 1800);
+});
+const round = (x) => Math.round(x * 100) / 100;

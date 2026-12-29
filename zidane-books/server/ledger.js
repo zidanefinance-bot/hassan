@@ -326,3 +326,79 @@ export function getJournal(db, id) {
   if (!e) throw httpError(404, "Not found");
   return { ...e, lines: db.prepare("SELECT l.*, a.code, a.name AS account_name, c.name AS contact_name FROM journal_lines l JOIN accounts a ON a.id = l.account_id LEFT JOIN contacts c ON c.id = l.contact_id WHERE l.entry_id = ? ORDER BY l.id").all(id) };
 }
+
+// Cash flow: where the money in cash / bank / wallet accounts came from and went, month by month.
+// Each record that touches a money account is split by its other lines, so a receipt shows up under customers,
+// a loan instalment as loan repaid (principal) plus interest (an expense), a home expense under home & personal.
+// Transfers between money accounts net to zero and drop out. Opening + net change = closing, always.
+const CF_SECTIONS = [
+  ["customers", "Received from customers"], ["suppliers", "Paid to suppliers"], ["expenses", "Business expenses"],
+  ["taxes", "Taxes"], ["home", "Home & personal"], ["loans", "Loans (received − repaid)"],
+  ["assets", "Factory, equipment, deposits & advances"], ["old", "Old balances (from before Books)"], ["other", "Owner & other"],
+];
+const HOME = /home|family|personal|drawing/i;
+function cfSection(a) {
+  if (a.system_key === "ar") return "customers";
+  if (a.system_key === "ap") return "suppliers";
+  if (/^(wht_|gst_)/.test(a.system_key || "")) return "taxes";
+  if (a.system_key === "opening") return "old";
+  if (a.type === "income" || a.type === "expense") return HOME.test(a.name) ? "home" : "expenses";
+  if (a.type === "equity") return HOME.test(a.name) ? "home" : "other";
+  if (a.type === "liability") return "loans";
+  return "assets";
+}
+const monthEnd = (ym) => { const [y, m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+export function cashFlow(db, from, to = today()) {
+  const accounts = new Map(db.prepare("SELECT * FROM accounts").all().map((a) => [a.id, a]));
+  const isMoney = (id) => MONEY_KINDS.includes(accounts.get(id)?.kind);
+  const months = [];
+  for (let ym = from.slice(0, 7); ym <= to.slice(0, 7); ) {
+    months.push({ key: ym, from: ym === from.slice(0, 7) ? from : `${ym}-01`, to: ym === to.slice(0, 7) ? to : monthEnd(ym) });
+    const [y, m] = ym.split("-").map(Number); ym = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+  }
+  const idx = new Map(months.map((m, i) => [m.key, i]));
+  const zero = () => months.map(() => 0);
+  // group the ledger lines into their records, keep the records that move money
+  const groups = new Map();
+  for (const l of ledgerLines(db, { from, to })) {
+    const k = `${l.source}|${l.source_id ?? ""}|${l.account_ref ?? ""}|${l.ref}|${l.date}`;
+    (groups.get(k) || groups.set(k, []).get(k)).push(l);
+  }
+  const rows = new Map(); // account id → amounts per month (+ in, − out)
+  for (const lines of groups.values()) {
+    if (!lines.some((l) => isMoney(l.account_id))) continue;
+    const i = idx.get(lines[0].date.slice(0, 7));
+    for (const l of lines) {
+      if (isMoney(l.account_id)) continue;
+      const r = rows.get(l.account_id) || rows.set(l.account_id, zero()).get(l.account_id);
+      r[i] += l.credit - l.debit; // the other side of money coming in is a credit
+    }
+  }
+  const sections = CF_SECTIONS.map(([key, title]) => ({ key, title, rows: [], amounts: zero(), total: 0 }));
+  const byKey = Object.fromEntries(sections.map((s) => [s.key, s]));
+  for (const [id, amounts] of rows) {
+    const a = accounts.get(id), s = byKey[cfSection(a)];
+    const am = amounts.map(round2), total = round2(am.reduce((x, y) => x + y, 0));
+    if (am.every((v) => Math.abs(v) < 0.005)) continue;
+    s.rows.push({ account_id: id, code: a.code, name: a.name, amounts: am, total });
+    am.forEach((v, i) => { s.amounts[i] += v; });
+  }
+  for (const s of sections) { s.amounts = s.amounts.map(round2); s.total = round2(s.amounts.reduce((x, y) => x + y, 0)); s.rows.sort((a, b) => Math.abs(b.total) - Math.abs(a.total)); }
+  const add = (...keys) => months.map((_, i) => round2(keys.reduce((x, k) => x + byKey[k].amounts[i], 0)));
+  const business = add("customers", "suppliers", "expenses", "taxes");
+  const afterHome = add("customers", "suppliers", "expenses", "taxes", "home");
+  const afterLoans = add("customers", "suppliers", "expenses", "taxes", "home", "loans");
+  const net = add(...CF_SECTIONS.map(([k]) => k));
+  const moneyAt = (date) => round2(balances(db, { to: date }).filter((a) => MONEY_KINDS.includes(a.kind)).reduce((x, a) => x + a.balance, 0));
+  const dayBefore = (d) => new Date(Date.parse(d) - 86400000).toISOString().slice(0, 10);
+  const opening = [], closing = [];
+  let cash = moneyAt(dayBefore(from));
+  for (let i = 0; i < months.length; i++) { opening.push(round2(cash)); cash += net[i]; closing.push(round2(cash)); }
+  const tot = (arr) => round2(arr.reduce((x, y) => x + y, 0));
+  return {
+    from, to, months, sections: sections.filter((s) => s.rows.length),
+    business, after_home: afterHome, after_loans: afterLoans, net, opening, closing,
+    totals: { business: tot(business), after_home: tot(afterHome), after_loans: tot(afterLoans), net: tot(net), opening: opening[0] ?? 0, closing: closing.at(-1) ?? 0 },
+    money: balances(db, { to }).filter((a) => MONEY_KINDS.includes(a.kind) && Math.abs(a.balance) >= 0.005).map(({ id, code, name, balance }) => ({ id, code, name, balance })),
+  };
+}
