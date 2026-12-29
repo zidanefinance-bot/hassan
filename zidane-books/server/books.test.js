@@ -1650,6 +1650,7 @@ test("the director's switch lets API keys also create items, categories, custome
   const director = ensureAdmin(db);
   seedDemo(db);
   db.prepare("UPDATE settings SET value = 'true' WHERE key = 'apiKeysEnabled'").run();
+  db.prepare("UPDATE settings SET value = 'false' WHERE key = 'apiKeyMoney'").run();
   const server = createApp(db).listen(0);
   const base = `http://127.0.0.1:${server.address().port}/api`;
   try {
@@ -1664,6 +1665,11 @@ test("the director's switch lets API keys also create items, categories, custome
     assert.equal(await call("POST", "/contacts", { type: "customer", name: "Hub-Pak Salt Refinery" }), 200);
     assert.equal(await call("PUT", "/settings", { apiKeyCreate: true }), 403, "settings stay in the app");
     assert.equal(await call("POST", "/payments", { direction: "in", contact_id: 1, amount: 10 }), 403, "money stays in the app");
+    assert.equal(await call("POST", "/transfers", { from_account_id: 1, to_account_id: 2, amount: 10 }), 403);
+    db.prepare("UPDATE settings SET value = 'true' WHERE key = 'apiKeyMoney'").run();
+    assert.equal(await call("POST", "/payments", { direction: "in", contact_id: 1, amount: 10 }), 200, "the money switch lets keys record payments");
+    assert.equal(await call("PUT", "/settings", { apiKeyMoney: false }), 403, "still no settings");
+    assert.equal(await call("DELETE", "/documents/1"), 403, "still no deleting documents");
   } finally { server.close(); }
 });
 

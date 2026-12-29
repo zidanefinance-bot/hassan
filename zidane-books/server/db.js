@@ -196,6 +196,7 @@ export const DEFAULT_SETTINGS = {
   lowMarginPct: 8,
   dcSignDays: 3,
   apiKeysEnabled: false,
+  apiKeyMoney: true, // director's switch: keys may also record and correct payments, transfers, journals and expenses (Hassan's choice)
   apiKeyCreate: false, // director's switch: keys may also create items, categories, customers and Jobs
 };
 
