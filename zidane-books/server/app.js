@@ -46,7 +46,7 @@ const MAX_UPLOAD = 10 * 1024 * 1024;
 const API_CREATE = [/^POST \/items$/, /^PUT \/items\/\d+$/, /^POST \/item-categories$/, /^POST \/contacts$/, /^POST \/jobs$/, /^PUT \/jobs\/\d+$/, /^POST \/inbox\/\d+\/status$/];
 // with the director's switch "apiKeyMoney" on (Hassan asked for this on 29-Dec-2026), keys may also record and correct money:
 // payments/receipts and applying them, transfers, journal entries and expenses (every one is logged as an API action)
-const API_MONEY = [/^POST \/payments$/, /^POST \/payments\/\d+\/allocate$/, /^DELETE \/allocations\/\d+$/, /^DELETE \/payments\/\d+$/, /^POST \/transfers$/, /^POST \/transfers\/pending\/record$/, /^POST \/transfers\/pending\/\d+\/discard$/, /^POST \/journals$/, /^DELETE \/journals\/\d+$/, /^POST \/expenses$/];
+const API_MONEY = [/^POST \/payments$/, /^POST \/payments\/\d+\/allocate$/, /^DELETE \/allocations\/\d+$/, /^DELETE \/payments\/\d+$/, /^POST \/transfers$/, /^POST \/transfers\/pending\/record$/, /^POST \/transfers\/pending\/\d+\/discard$/, /^POST \/journals$/, /^DELETE \/journals\/\d+$/, /^POST \/expenses$/, /^POST \/accounts$/];
 const API_ALLOWED = [/^POST \/inbox$/, /^POST \/comments$/, /^POST \/documents$/, /^PUT \/documents\/\d+$/, /^POST \/notifications\/read$/, /^POST \/transfers\/pending$/];
 const UPLOAD_TYPES = /^(image\/(png|jpe?g|webp|gif|heic)|application\/pdf|text\/csv|application\/vnd\.(ms-excel|openxmlformats-officedocument\.(spreadsheetml\.sheet|wordprocessingml\.document)))$/;
 // a field purchaser buying from a new shop adds the supplier on the spot

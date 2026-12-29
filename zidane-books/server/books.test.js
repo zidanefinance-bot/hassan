@@ -1669,6 +1669,8 @@ test("the director's switch lets API keys also create items, categories, custome
     db.prepare("UPDATE settings SET value = 'true' WHERE key = 'apiKeyMoney'").run();
     assert.equal(await call("POST", "/payments", { direction: "in", contact_id: 1, amount: 10 }), 200, "the money switch lets keys record payments");
     assert.equal(await call("PUT", "/settings", { apiKeyMoney: false }), 403, "still no settings");
+    assert.equal(await call("POST", "/accounts", { name: "Advance rent", type: "asset", kind: "other" }), 200, "the money switch lets keys add an account");
+    assert.equal(await call("PUT", "/accounts/1", { name: "Renamed" }), 403, "but not change one");
     assert.equal(await call("DELETE", "/documents/1"), 403, "still no deleting documents");
   } finally { server.close(); }
 });
