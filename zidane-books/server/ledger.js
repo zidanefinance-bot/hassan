@@ -53,6 +53,13 @@ CREATE TABLE IF NOT EXISTS journal_lines (
   id INTEGER PRIMARY KEY, entry_id INTEGER NOT NULL REFERENCES journal_entries(id) ON DELETE CASCADE,
   account_id INTEGER NOT NULL REFERENCES accounts(id), debit REAL NOT NULL DEFAULT 0, credit REAL NOT NULL DEFAULT 0,
   contact_id INTEGER REFERENCES contacts(id), memo TEXT
+);
+-- bank-to-bank transfers waiting for someone with money access to record them (e.g. read off bank statements)
+CREATE TABLE IF NOT EXISTS pending_transfers (
+  id INTEGER PRIMARY KEY, from_account_id INTEGER NOT NULL REFERENCES accounts(id), to_account_id INTEGER NOT NULL REFERENCES accounts(id),
+  amount REAL NOT NULL, fee REAL NOT NULL DEFAULT 0, date TEXT NOT NULL, memo TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','recorded','discarded')), journal_id INTEGER REFERENCES journal_entries(id),
+  created_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL DEFAULT (datetime('now')), handled_by INTEGER REFERENCES users(id), handled_at TEXT
 );`;
 
 // once per start: default accounts, one expense account per expense category, and "paid through" on old money records
@@ -249,12 +256,69 @@ export function saveJournal(db, userId, { date, memo, lines, kind = "journal" })
   });
 }
 
-export function transfer(db, userId, { from_account_id, to_account_id, amount, date, memo }) {
-  const amt = round2(Number(amount) || 0);
+// fee: a bank charge taken by the sending bank on top of what arrived (goes to the "Bank Charges" expense)
+export function transfer(db, userId, { from_account_id, to_account_id, amount, fee = 0, date, memo }) {
+  const amt = round2(Number(amount) || 0), charge = round2(Number(fee) || 0);
   if (!(amt > 0)) throw httpError(400, "Amount must be more than zero");
+  if (charge < 0) throw httpError(400, "The bank charge can't be negative");
   const fromId = moneyAccount(db, from_account_id), toId = moneyAccount(db, to_account_id);
   if (!from_account_id || !to_account_id || fromId === toId) throw httpError(400, "Pick two different accounts");
-  return saveJournal(db, userId, { date, memo: memo || "Transfer", kind: "transfer", lines: [{ account_id: toId, debit: amt }, { account_id: fromId, credit: amt }] });
+  const lines = [{ account_id: toId, debit: amt }, { account_id: fromId, credit: round2(amt + charge) }];
+  if (charge > 0) lines.splice(1, 0, { account_id: expenseAccountFor(db, "Bank Charges"), debit: charge, memo: "Bank charge on transfer" });
+  return saveJournal(db, userId, { date, memo: memo || "Transfer", kind: "transfer", lines });
+}
+
+// a transfer already in the books: same day, same two accounts, same amount
+export function findTransfer(db, { from_account_id, to_account_id, amount, date }) {
+  return db.prepare(`SELECT j.id, j.number FROM journal_entries j
+    WHERE j.kind = 'transfer' AND j.date = ?
+      AND EXISTS (SELECT 1 FROM journal_lines l WHERE l.entry_id = j.id AND l.account_id = ? AND ABS(l.debit - ?) < 0.01)
+      AND EXISTS (SELECT 1 FROM journal_lines l WHERE l.entry_id = j.id AND l.account_id = ? AND l.credit > 0)`).get(date, Number(to_account_id), round2(Number(amount)), Number(from_account_id));
+}
+
+// save transfers to record later; a row that is already waiting or already in the books is skipped
+export function addPendingTransfers(db, userId, rows) {
+  if (!Array.isArray(rows) || !rows.length) throw httpError(400, "No transfers given");
+  const out = { added: [], skipped: [] };
+  tx(db, () => {
+    for (const [i, r] of rows.entries()) {
+      const t = { from_account_id: moneyAccount(db, r.from_account_id), to_account_id: moneyAccount(db, r.to_account_id), amount: round2(Number(r.amount) || 0), fee: round2(Number(r.fee) || 0), date: String(r.date || ""), memo: r.memo ? String(r.memo).slice(0, 200) : null };
+      if (!r.from_account_id || !r.to_account_id || t.from_account_id === t.to_account_id) throw httpError(400, `Row ${i + 1}: pick two different accounts`);
+      if (!(t.amount > 0) || t.fee < 0) throw httpError(400, `Row ${i + 1}: amount must be more than zero`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date)) throw httpError(400, `Row ${i + 1}: date must be YYYY-MM-DD`);
+      const booked = findTransfer(db, t);
+      const waiting = db.prepare("SELECT id FROM pending_transfers WHERE status = 'pending' AND date = ? AND from_account_id = ? AND to_account_id = ? AND ABS(amount - ?) < 0.01").get(t.date, t.from_account_id, t.to_account_id, t.amount);
+      if (booked || waiting) { out.skipped.push({ row: i + 1, reason: booked ? `already in the books (${booked.number})` : "already waiting" }); continue; }
+      out.added.push(Number(db.prepare("INSERT INTO pending_transfers (from_account_id, to_account_id, amount, fee, date, memo, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)").run(t.from_account_id, t.to_account_id, t.amount, t.fee, t.date, t.memo, userId ?? null).lastInsertRowid));
+    }
+  });
+  return out;
+}
+
+export function pendingTransfers(db) {
+  return db.prepare(`SELECT p.*, f.name AS from_name, t.name AS to_name, u.name AS created_by_name FROM pending_transfers p
+    JOIN accounts f ON f.id = p.from_account_id JOIN accounts t ON t.id = p.to_account_id LEFT JOIN users u ON u.id = p.created_by
+    WHERE p.status = 'pending' ORDER BY p.date, p.id`).all();
+}
+
+// record the waiting transfers (all, or the ids given); one already in the books is marked recorded against that entry, never booked twice
+export function recordPendingTransfers(db, userId, ids) {
+  const rows = pendingTransfers(db).filter((p) => !Array.isArray(ids) || ids.map(Number).includes(p.id));
+  const out = { recorded: [], already: [] };
+  tx(db, () => {
+    for (const p of rows) {
+      const booked = findTransfer(db, p);
+      const jid = booked ? booked.id : transfer(db, userId, p);
+      (booked ? out.already : out.recorded).push(p.id);
+      db.prepare("UPDATE pending_transfers SET status = 'recorded', journal_id = ?, handled_by = ?, handled_at = datetime('now') WHERE id = ?").run(jid, userId ?? null, p.id);
+    }
+  });
+  return out;
+}
+
+export function discardPendingTransfer(db, userId, id) {
+  const r = db.prepare("UPDATE pending_transfers SET status = 'discarded', handled_by = ?, handled_at = datetime('now') WHERE id = ? AND status = 'pending'").run(userId ?? null, id);
+  if (!r.changes) throw httpError(404, "Not waiting");
 }
 
 export function getJournal(db, id) {

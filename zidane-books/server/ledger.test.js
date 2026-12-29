@@ -125,3 +125,32 @@ test("accounts API: who can see the books and who can only pick an account", asy
     server.close();
   }
 });
+
+test("pending transfers: saved once, recorded once (with a bank charge), never booked twice", () => {
+  const db = openDb(":memory:");
+  db.prepare("INSERT INTO users (id, name, email, role, password_hash) VALUES (1, 'T', 't@x.pk', 'director', 'x:y')").run();
+  const a = Number(db.prepare("INSERT INTO accounts (code, name, type, kind) VALUES ('1391', 'Bank A', 'asset', 'bank')").run().lastInsertRowid);
+  const b = Number(db.prepare("INSERT INTO accounts (code, name, type, kind) VALUES ('1392', 'Bank B', 'asset', 'bank')").run().lastInsertRowid);
+  const bal = (id) => L.balances(db, { to: "2999-12-31" }).find((x) => x.id === id).balance;
+  L.transfer(db, 1, { from_account_id: a, to_account_id: b, amount: 500, date: "2026-11-01" }); // already in the books by hand
+  const r = L.addPendingTransfers(db, 1, [
+    { from_account_id: a, to_account_id: b, amount: 500, date: "2026-11-01" },
+    { from_account_id: b, to_account_id: a, amount: 1000, fee: 10, date: "2026-11-02", memo: "T2" },
+    { from_account_id: b, to_account_id: a, amount: 1000, fee: 10, date: "2026-11-02" },
+  ]);
+  assert.equal(r.added.length, 1);
+  assert.deepEqual(r.skipped.map((s) => s.row), [1, 3]);
+  assert.equal(bal(a), -500);
+  L.transfer(db, 1, { from_account_id: b, to_account_id: a, amount: 1000, fee: 10, date: "2026-11-02" }); // someone records it by hand meanwhile
+  const done = L.recordPendingTransfers(db, 1);
+  assert.equal(done.recorded.length, 0);
+  assert.equal(done.already.length, 1);
+  assert.equal(L.pendingTransfers(db).length, 0);
+  assert.equal(bal(a), 500);
+  assert.equal(bal(b), 500 - 1010);
+  L.addPendingTransfers(db, 1, [{ from_account_id: a, to_account_id: b, amount: 200, fee: 5, date: "2026-11-03" }]);
+  assert.equal(L.recordPendingTransfers(db, 1).recorded.length, 1);
+  assert.equal(bal(a), 295);
+  assert.ok(L.trialBalance(db, "2999-12-31").balanced);
+  assert.throws(() => L.addPendingTransfers(db, 1, [{ from_account_id: a, to_account_id: a, amount: 5, date: "2026-11-03" }]), /two different/);
+});

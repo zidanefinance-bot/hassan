@@ -107,6 +107,44 @@ function JournalForm({ accounts, onClose, onSaved }) {
   );
 }
 
+// transfers saved to record later (e.g. read off bank statements by the assistant); recording them needs money access
+function PendingTransfers({ onDone }) {
+  const { can } = useAuth();
+  const state = useLoad("/transfers/pending");
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const list = state.data || [];
+  if (!list.length) return null;
+  const total = list.reduce((t, p) => t + p.amount, 0);
+  const record = async () => {
+    if (!window.confirm(`Record ${list.length} transfer${list.length > 1 ? "s" : ""} (${money(total)}) in the books?`)) return;
+    setBusy(true);
+    try {
+      const r = await api("/transfers/pending/record", { method: "POST", body: {} });
+      toast(`${r.recorded.length} transfer${r.recorded.length === 1 ? "" : "s"} recorded${r.already.length ? `, ${r.already.length} were already in the books` : ""}`);
+      state.reload(); onDone();
+    } catch (x) { toast(x.message); } finally { setBusy(false); }
+  };
+  const discard = async (p) => {
+    if (!window.confirm(`Discard ${p.from_name} → ${p.to_name} ${money(p.amount)} on ${fmtDate(p.date)}? Nothing is recorded for it.`)) return;
+    try { await api(`/transfers/pending/${p.id}/discard`, { method: "POST" }); state.reload(); } catch (x) { toast(x.message); }
+  };
+  return (
+    <div className="card">
+      <div className="card-head"><h3>⇄ Transfers waiting to be recorded ({list.length})</h3>
+        {can("money") && <button className="btn primary" disabled={busy} onClick={record}>{busy ? "Recording…" : `Record all (${money(total)})`}</button>}</div>
+      <p className="muted">Between your own accounts. Each one moves money out of one account into the other; a transfer already in the books is not recorded again.</p>
+      <div className="table-wrap"><table className="table">
+        <thead><tr><th>Date</th><th>From</th><th>To</th><th className="num">Amount</th><th className="num">Bank charge</th><th>Note</th>{can("money") && <th />}</tr></thead>
+        <tbody>{list.map((p) => (
+          <tr key={p.id}><td>{fmtDate(p.date)}</td><td>{p.from_name}</td><td>{p.to_name}</td><td className="num">{money(p.amount)}</td><td className="num">{p.fee ? money(p.fee) : ""}</td><td>{p.memo}</td>
+            {can("money") && <td><button className="btn ghost sm" onClick={() => discard(p)}>Discard</button></td>}</tr>
+        ))}</tbody>
+      </table></div>
+    </div>
+  );
+}
+
 export default function Accounts() {
   const state = useLoad("/accounts");
   const [editing, setEditing] = useState(null);
@@ -122,6 +160,7 @@ export default function Accounts() {
         <button className="btn" onClick={() => setJournal(true)}>Journal entry</button>
         <button className="btn primary" onClick={() => setEditing({})}>+ New account</button>
       </PageHead>
+      <PendingTransfers onDone={state.reload} />
       <Loading state={state}>{(list) => (
         <>
           <div className="stats">{list.filter((a) => a.active && ["cash", "bank", "wallet"].includes(a.kind)).map((a) => (

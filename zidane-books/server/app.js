@@ -44,7 +44,7 @@ const MAX_UPLOAD = 10 * 1024 * 1024;
 // with the director's switch "apiKeyCreate" on, keys may also add items, item categories, customers/suppliers and Jobs
 // (never payments, deleting, issuing/sending, users or settings)
 const API_CREATE = [/^POST \/items$/, /^PUT \/items\/\d+$/, /^POST \/item-categories$/, /^POST \/contacts$/, /^POST \/jobs$/, /^PUT \/jobs\/\d+$/, /^POST \/inbox\/\d+\/status$/];
-const API_ALLOWED = [/^POST \/inbox$/, /^POST \/comments$/, /^POST \/documents$/, /^PUT \/documents\/\d+$/, /^POST \/notifications\/read$/];
+const API_ALLOWED = [/^POST \/inbox$/, /^POST \/comments$/, /^POST \/documents$/, /^PUT \/documents\/\d+$/, /^POST \/notifications\/read$/, /^POST \/transfers\/pending$/];
 const UPLOAD_TYPES = /^(image\/(png|jpe?g|webp|gif|heic)|application\/pdf|text\/csv|application\/vnd\.(ms-excel|openxmlformats-officedocument\.(spreadsheetml\.sheet|wordprocessingml\.document)))$/;
 // a field purchaser buying from a new shop adds the supplier on the spot
 const CONTACT_WRITE = { customer: ["sales.write"], supplier: ["ops.write", "buy"] };
@@ -1016,6 +1016,11 @@ export function createApp(db, { uploadDir = process.env.UPLOAD_DIR || join(dirna
   });
   api.get("/journals/:id", (req, res) => { books(req); res.json(L.getJournal(db, id(req))); });
   api.post("/journals", (req, res) => { books(req); res.json({ id: L.saveJournal(db, req.user.id, req.body || {}) }); });
+  api.get("/transfers/pending", (req, res) => { books(req); res.json(L.pendingTransfers(db)); });
+  // e.g. transfers read off bank statements; an API key may add them, only the app records them
+  api.post("/transfers/pending", (req, res) => { need(req.user, ["money", "reports.finance"]); res.json(L.addPendingTransfers(db, req.user.id, req.body?.transfers)); });
+  api.post("/transfers/pending/record", (req, res) => { need(req.user, ["money"]); res.json(L.recordPendingTransfers(db, req.user.id, req.body?.ids)); });
+  api.post("/transfers/pending/:id/discard", (req, res) => { need(req.user, ["money"]); L.discardPendingTransfer(db, req.user.id, id(req)); res.json({ ok: true }); });
   api.post("/transfers", (req, res) => { need(req.user, ["money", "reports.finance"]); res.json({ id: L.transfer(db, req.user.id, req.body || {}) }); });
   api.delete("/journals/:id", (req, res) => {
     books(req);
