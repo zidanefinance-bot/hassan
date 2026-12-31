@@ -1,7 +1,7 @@
 """Night turning into morning. usage: film.py <textdir> <out.mp4> <first> <last>   or   film.py <textdir> still <sec> <png> ..."""
 import sys, numpy as np, cv2, subprocess
 cv2.setNumThreads(1)
-W, H, FPS, DUR = 1080, 1920, 30, 27.0
+W, H, FPS, DUR = 1080, 1920, 30, 27.0      # DUR is scene time; the film runs 22 s
 T = sys.argv[1]; hx = lambda h: np.array([int(h[i:i+2], 16)/255 for i in (1, 3, 5)], np.float32)**2.2
 sm = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
 def fbm(h, w, seed, base, octs=6, ax=1.0, gain=.52):
@@ -12,7 +12,7 @@ def fbm(h, w, seed, base, octs=6, ax=1.0, gain=.52):
         cw = w/n; o += a*cv2.resize(g, (int(round(cw*(n+4))), int(h*(m+3)/m)), interpolation=cv2.INTER_CUBIC)[:h, int(round(cw*2)):int(round(cw*2))+w]; a *= gain
     return (o-o.min())/(o.max()-o.min())
 SW, SH = 540, 960                                       # sky is soft: work at half size
-cl1, cl2, mi = fbm(SH, 2160, 3, 5, 7, 3.4), fbm(SH, 2160, 8, 9, 7, 4.2), fbm(420, 2160, 5, 7, 6, 1.6)
+cl1, cl2, mi = fbm(SH, 2160, 3, 5, 7, 3.4), fbm(SH, 2160, 8, 9, 7, 4.2), fbm(420, 2160, 5, 7, 6, 5)
 yy, xx = np.mgrid[0:SH, 0:SW].astype(np.float32); y = yy/SH; x = xx/SW
 rng = np.random.default_rng(2); ST = [(rng.integers(0, W), int(rng.random()**1.3*1050), rng.random()**4, rng.random()*6.28) for _ in range(420)]
 KEY = [(0.0, '#04060f', '#0a1024', '#161d38', '#262c4a'), (.35, '#070c1e', '#141d3c', '#33355a', '#7a4f62'),
@@ -33,10 +33,10 @@ Y = np.arange(H, dtype=np.float32)[:, None]
 TX = []
 for i in range(6):
     im = cv2.imread(f'{T}/t{i}.png', -1).astype(np.float32)/255; TX.append(im[..., 3])
-CUE = [(.15, 3.35, .9), (3.9, 10.0, 1.1), (10.75, 14.0, .9), (14.4, 17.75, 1.0), (18.0, 21.5, 1.0), (22.1, 99, 1.4)]
+CUE = [(-.6, 3.35, .8), (3.7, 7.0, .9), (7.3, 10.6, .9), (10.9, 14.1, .9), (14.4, 99, 1.2), (16.6, 99, 1.4)]
 G = [np.random.default_rng(i).normal(0, .011, (H, W, 1)).astype(np.float32) for i in range(6)]
 def frame(n):
-    t = n/FPS; p = float(np.interp(t, [0, 3.6, 10.8, 18, 22, 27], [.0, .10, .44, .84, .96, 1.0])); s, c = sky(p); hor = c[3]
+    clock = n/FPS; t = min(clock*1.25, 27.0); p = float(np.interp(t, [0, 3.6, 10.8, 18, 22, 27], [.0, .10, .44, .84, .96, 1.0])); s, c = sky(p); hor = c[3]
     sx, sy = .5, float(np.interp(t, [0, 9.5, 18, 27], [.80, .705, .622, .592])); on = sm(9.0, 18.5, t)
     d2 = ((x-sx)*.5625)**2+(y-sy)**2; pre = sm(1.0, 11, t)
     s = s+hx('#ff9a5a')*pre*.55*np.exp(-(((x-sx)/.62)**2+((y-.665)/.085)**2))[..., None]
@@ -47,7 +47,7 @@ def frame(n):
         q = sm(lo, hi, q)*sm(.02, .20, y)*(1-sm(.60, .70, y))*a; near = np.exp(-(((x-sx)/.75)**2+((y-sy)/.30)**2)); lit = hx('#ff9d6e')*(.10+1.0*near[..., None])*pre+hx('#46507a')*(.10+.25*p)
         s = s*(1-q[..., None]*.62)+lit*q[..., None]*.72
     im = cv2.resize(s, (W, H), interpolation=cv2.INTER_CUBIC)
-    stars = np.zeros((H, W), np.float32); vis = 1-sm(4, 13, t)
+    stars = np.zeros((H, W), np.float32); vis = 1-sm(3, 9.5, t)
     if vis > 0:
         for a, b, m, ph in ST: stars[b, a] = (.25+m*1.5)*(.75+.25*np.sin(t*1.7+ph))
         im += (cv2.GaussianBlur(stars, (0, 0), 1.05)*5*vis)[..., None]*hx('#e8ecff')
@@ -67,11 +67,11 @@ def frame(n):
     sh = 1-.30*np.exp(-((Y/H-.36)/.13)**2)*sm(9, 18, t); im *= sh[..., None]      # keeps the words readable once it is bright
     im = np.clip(im, 0, 1)**(1/2.2)
     for a, (t0, t1, fd) in zip(TX, CUE):
-        if not t0 <= t < t1: continue
-        i = sm(t0, t0+fd, t); o = i*(1-sm(t1-.6, t1, t)); bl = (1-i)*9; a2 = a if bl < .3 else cv2.GaussianBlur(a, (0, 0), bl)
+        if not t0 <= clock < t1: continue
+        i = sm(t0, t0+fd, clock); o = i*(1-sm(t1-.6, t1, clock)); bl = (1-i)*9; a2 = a if bl < .3 else cv2.GaussianBlur(a, (0, 0), bl)
         dy = (1-i)*22; a2 = cv2.warpAffine(a2, np.float32([[1, 0, 0], [0, 1, dy]]), (W, H)); sd = cv2.GaussianBlur(a, (0, 0), 22)*o*.55
         im = im*(1-np.clip(sd*.6, 0, .5)[..., None]); im = im*(1-(a2*o)[..., None])+np.array([.984, .961, .918], np.float32)*(a2*o)[..., None]
-    im = im+G[n % 6]*(.6+.4*(1-p)); im *= 1-sm(26.2, 26.97, t)*1.0
+    im = im+G[n % 6]*(.6+.4*(1-p)); im *= 1-sm(21.3, 21.97, clock)
     return (np.clip(im, 0, 1)*255+.5).astype('uint8')
 if sys.argv[2] == 'still':
     for s in sys.argv[4:]: cv2.imwrite(f'{sys.argv[3]}/s{float(s):05.1f}.png', frame(int(float(s)*FPS))[..., ::-1])
