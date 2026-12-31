@@ -1,0 +1,5 @@
+R/
+seg/
+tx/
+__pycache__/
+*.npy

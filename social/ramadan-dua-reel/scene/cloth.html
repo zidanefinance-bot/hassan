@@ -1,0 +1,16 @@
+<!doctype html><style>*{margin:0}body{background:#bd282d}</style><svg id=s xmlns="http://www.w3.org/2000/svg" width="3000" height="4836" viewBox="0 0 10 16.12"></svg><script>
+// 10 x 16 units (1 unit = 10 cm). Frame shows roughly x 1.9..8.1
+const S=document.getElementById('s'),N='http://www.w3.org/2000/svg';const el=(t,a,p=S)=>{const e=document.createElementNS(N,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e}
+el('rect',{width:10,height:16.12,fill:'#bf2a2f'});
+const star=(x,y,r,a={},p=S,k=.72)=>{let d='';for(let i=0;i<16;i++){const q=i*Math.PI/8,R=i%2?r*k:r;d+=(i?'L':'M')+(x+R*Math.sin(q)).toFixed(4)+' '+(y-R*Math.cos(q)).toFixed(4)}return el('path',{d:d+'Z',...a},p)}
+const g=el('g',{fill:'none',stroke:'#a81f25','stroke-width':.028,opacity:.9});
+const q=1.24;for(let j=-1;j<14;j++)for(let i=-1;i<9;i++){const x=5+(i-4)*q,y=(j+.5)*q;star(x,y,.40,{},g,.765);star(x,y,.20,{'stroke-width':.02},g,.765);
+ el('path',{d:`M${x+.40} ${y}L${x+q-.40} ${y}M${x} ${y+.40}L${x} ${y+q-.40}`},g);
+ const cx=x+q/2,cy=y+q/2;el('path',{d:`M${cx-.13} ${cy}L${cx} ${cy-.13}L${cx+.13} ${cy}L${cx} ${cy+.13}Z`},g)}
+// little hand-stitched stars: these become the night sky
+const st=el('g',{fill:'#f6ead6'});for(let j=-1;j<14;j++)for(let i=-1;i<9;i++){const x=5+(i-4)*q,y=(j+.5)*q;star(x,y,.046,{},st,.45)}
+// woven border, left and right
+for(const s of[-1,1]){const X=5+s*2.90;const f=(o,w,c)=>el('rect',{x:X+s*o-w/2,y:0,width:w,height:16.12,fill:c});f(.235,.47,'#f3e9d8');f(.235,.40,'#a81f25');
+ for(let y=.1-.31;y<16.6;y+=.31){const c=X+s*.235;el('path',{d:`M${c-.155} ${y}L${c} ${y-.135}L${c+.155} ${y}L${c} ${y+.135}Z`,fill:'#f3e9d8'});el('path',{d:`M${c-.07} ${y}L${c} ${y-.06}L${c+.07} ${y}L${c} ${y+.06}Z`,fill:'#1d1a1a'});for(const h of[-1,1])el('path',{d:`M${c+h*.2} ${y+.155-.05}L${c+h*.2} ${y+.155+.05}L${c+h*.13} ${y+.155}Z`,fill:'#e0a03a'})}
+ f(-.075,.022,'#f3e9d8');f(.545,.022,'#f3e9d8');f(.62,.012,'#f3e9d8')}
+</script>
