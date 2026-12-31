@@ -84,7 +84,7 @@ for kx, t in L.V.items():
 voice = room(VO.a, .055, .55, .010, 11, 220, 5200) + room(VA.a * .92, .17, 1.1, .022, 12, 260, 4200)
 # ---------------------------------------------------------------- mix
 music = room(PN.a * 1.0, .30, 2.4, .022, 21, 160, 5200) + room(ST.a * .92, .26, 2.8, .030, 22, 180, 5600); fx = room(FX.a, .22, 1.5, .012, 23, 300, 7000) + room(KN.a, .16, .8, .008, 24, 120, 3800)
-e_ = np.sqrt(np.maximum(uf((voice ** 2).mean(1), int(.12 * SR)), 0)); act = np.clip(e_ / .045, 0, 1); act = uf(act, int(.35 * SR)); T_ = np.arange(len(act)) / SR; deep = .44 + .20 * np.clip((T_ - L.DR) / .8, 0, 1) * np.clip((L.F + .3 - T_) / .8, 0, 1); duck = 1 - deep * np.clip(act * 1.25, 0, 1)
+e_ = np.sqrt(np.maximum(uf((voice ** 2).mean(1), int(.12 * SR)), 0)); act = np.clip(e_ / .045, 0, 1); act = uf(act, int(.35 * SR)); T_ = np.arange(len(act)) / SR; deep = .44 + .20 * np.clip((T_ - L.DR) / .8, 0, 1) * np.clip((L.F + .3 - T_) / .8, 0, 1) + .22 * np.clip((T_ - L.V[7] - .9) / .5, 0, 1) * np.clip((L.V[7] + 3.9 - T_) / .6, 0, 1); duck = 1 - deep * np.clip(act * 1.25, 0, 1)
 MG, FG, VG = 1.55, .95, 1.55
 bed = bp(music, lo=42, o=1) * duck[:, None] * MG; mix = bed + fx * FG + voice * VG; m = int(DUR * SR); f = int(.6 * SR); mix = mix[:m]; mix[-f:] *= np.cos(np.linspace(0, np.pi / 2, f))[:, None]
 rms = lambda x, a, b: round(float(20 * np.log10(np.sqrt((x[int(a * SR):int(b * SR)] ** 2).mean()) + 1e-9)), 1)
