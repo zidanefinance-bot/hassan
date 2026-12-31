@@ -1,4 +1,6 @@
-# "Chaand Se Pehle": Ramadan pre-booking reel (script, not made yet)
+# "Chaand Se Pehle": Ramadan pre-booking reel (not used)
+
+Turned down because it makes the viewer feel guilty. The reel being made is "Ek Naam", see `shoot-plan.md`.
 
 Idea: what looks like the Ramadan moon is the gap under the lid of an empty flour tin, seen from inside. Everyone saw the moon, nobody saw the tin. Help came late, on the fifth fast. This time, reach before the moon. At the end the tin fills up, the lid closes, and the crescent it leaves becomes the real moon.
 
@@ -15,5 +17,3 @@ About 34 seconds, Urdu voice and Urdu text. No rates, no "Ramadan Mubarak".
 | 29-34 s | Zidane hamper at the door, logo, WhatsApp 0339 2639315 | رمضان ہیمپرز کی پری بکنگ شروع ہے۔ | Ramadan hampers ki pre-booking shuru hai. |
 
 "Chaand raat" is left out on purpose: in Pakistan it means the night before Eid.
-
-Waiting for: approval of the script, and whether to show a last booking date. The film implies delivery before Ramadan, so that has to be possible.
