@@ -1,9 +1,9 @@
 # Caption: Happy New Year 2027 reel
 
-2026 had its heavy days. And still, you kept going.
+2026 was not always easy. But you kept going.
 
-Thank you for being part of our story. Here's to a new morning.
+You trusted us. You stood with us. And for that, we are grateful.
 
-Happy New Year from all of us at Zidane. ✨
+Happy New Year from all of us at Zidane. ❤️
 
-#HappyNewYear #2027 #NewBeginnings #KeepGoing #Karachi
+#HappyNewYear #2027 #ThankYou #Zidane #Karachi
