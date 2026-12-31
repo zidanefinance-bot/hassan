@@ -1,0 +1,8 @@
+// needs three.js unpacked in ./three  (npm pack three@0.188.0). usage: node render.js still <dir> <sec>...  |  node render.js <out.mp4> <first> <last>
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
+(async()=>{const s=http.createServer((q,r)=>{const f=path.join(__dirname,decodeURIComponent(q.url.split('?')[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.js':'text/javascript','.html':'text/html','.json':'application/json','.png':'image/png'}[path.extname(f)]||'application/octet-stream'});r.end(fs.readFileSync(f))}).listen(0);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage();p.on('console',m=>/Driver Message/.test(m.text())||console.log(m.text()));p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://localhost:${s.address().port}/index.html`);await p.waitForFunction('window.ready',null,{timeout:60000});const [,,a,c,...d]=process.argv,get=async n=>Buffer.from(await p.evaluate(n=>frame(n),n),'base64');
+if(a=='still')for(const t of d)fs.writeFileSync(`${c}/${t}.jpg`,await get(Math.round(t*30)));
+else{const e=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-c:v','mjpeg','-r','30','-i','-','-c:v','libx264','-preset','veryfast','-crf','14','-pix_fmt','yuv420p',a],{stdio:['pipe',1,2]});for(let n=+c;n<+d[0];n++)if(!e.stdin.write(await get(n)))await new Promise(r=>e.stdin.once('drain',r));e.stdin.end();await new Promise(r=>e.on('close',r))}
+await b.close();s.close()})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});
