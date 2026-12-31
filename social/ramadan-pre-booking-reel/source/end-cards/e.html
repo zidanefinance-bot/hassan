@@ -1,0 +1,40 @@
+<!doctype html><meta charset=utf-8>
+<style>
+@font-face{font-family:N;font-weight:500;src:url(../tx/noto-nastaliq-urdu-arabic-500-normal.woff2)}
+@font-face{font-family:N;font-weight:600;src:url(../tx/noto-nastaliq-urdu-arabic-600-normal.woff2)}
+@font-face{font-family:N;font-weight:700;src:url(../tx/noto-nastaliq-urdu-arabic-700-normal.woff2)}
+@font-face{font-family:I;src:url(../tx/inter.woff2);font-weight:100 900}
+:root{--red:#c22a2f;--dark:#9c2024;--ink:#1a1a1a;--paper:#f7f4ee}
+*{margin:0;padding:0;box-sizing:border-box}html,body{width:1080px;height:1920px;overflow:hidden;background:transparent}
+#s{position:absolute;inset:0;overflow:hidden}.x{position:absolute;left:0;width:1080px;text-align:center}
+.u{font-family:N;direction:rtl;white-space:nowrap}
+#bg{position:absolute;left:0;top:0;width:1080px;height:1920px}
+.a #bg{background:radial-gradient(900px 900px at 50% 40%,#c9343a 0%,#b0262b 45%,#861a1f 100%)}
+.b #bg{background:linear-gradient(180deg,rgba(74,10,20,.0),rgba(74,10,20,.0))}
+.c #bg{background:var(--paper)}
+#grain{position:absolute;inset:0;opacity:.10;mix-blend-mode:multiply}
+#card{position:absolute;left:90px;top:520px;width:900px;height:760px;background:#fbf8f1;border-radius:10px;box-shadow:0 2px 3px rgba(40,0,0,.25),0 40px 80px rgba(40,0,0,.38)}
+#card:before{content:'';position:absolute;inset:26px;border:2px solid rgba(194,42,47,.35);border-radius:4px}
+.logo{position:absolute;background-repeat:no-repeat;background-size:100% 100%}
+.rb{position:absolute;background:linear-gradient(90deg,#d9ccb4,#f6eedd 22%,#efe4cd 45%,#fbf5e8 60%,#e6d9c0 82%,#cdbfa5)}
+.t1{color:var(--ink);font-size:58px;font-weight:600;line-height:2.1}.t2{color:var(--red);font-size:124px;font-weight:700;line-height:1.95}.n{font:700 68px/1.2 I;color:var(--ink);letter-spacing:.5px;font-variant-numeric:tabular-nums}.w{font:600 42px/1.2 I;color:#5b554c}
+.tag{color:#fff;font-size:74px;font-weight:700;line-height:2.1;text-shadow:0 4px 18px rgba(60,0,0,.35)}
+.pat{position:absolute;inset:0}
+</style><div id=s><div id=bg></div><div id=in></div></div>
+<script>
+const Q=new URLSearchParams(location.search),K=Q.get('k')||'a',$=s=>document.querySelector(s);document.getElementById('s').className=K;
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ss=x=>{x=cl(x);return x*x*(3-2*x)},eo=x=>1-Math.pow(1-cl(x),3);
+const spr=(t,f=1.5,z=.8)=>{if(t<=0)return 0;const w=2*Math.PI*f,d=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(d*t)+z*w/d*Math.sin(d*t))};
+// the wordmark's ink runs 18..621 of 633 px wide: centre the ink, not the file
+const LW=633,LH=250,ink=319.5;const logo=(w,top,red)=>{const k=w/603,W=LW*k;const L=540-ink*k;return `<div class=logo id=lg style="left:${L}px;top:${top}px;width:${W}px;height:${LH*k}px;${red?`-webkit-mask:url(../tx/wm.png) 0 0/100% 100%;background:var(--red)`:`background-image:url(../tx/wm.png)`}"></div>`};
+const star=()=>{let s='';for(let y=0;y<2000;y+=180)for(let x=0;x<1200;x+=180){const o=(y/180)%2?90:0;s+=`<g transform="translate(${x+o} ${y})"><rect x=-34 y=-34 width=68 height=68 /><rect x=-34 y=-34 width=68 height=68 transform="rotate(45)"/></g>`}return s};
+if(K==='a'){$('#in').innerHTML=`<svg class=pat width=1080 height=1920><g fill=none stroke="#fff" stroke-opacity=.05 stroke-width=3>${star()}</g></svg>
+ <div class="x u tag" id=tg style="top:262px">نام آپ لکھیے، دعائیں وہ دیں گے</div>
+ <div id=card><div class="x u t1" id=t1 style="width:900px;top:52px">رمضان ہیمپرز کی بکنگ کے لیے</div><div class="x u t2" id=t2 style="width:900px;top:206px;font-size:108px">آج ہی رابطہ کریں</div><div class="x n" id=n style="width:900px;top:476px">0339 2639315</div><div class="x w" id=w style="width:900px;top:576px">zidane.com.pk</div><div class="x w" id=w2 style="width:900px;top:640px;font-size:34px;color:#8b857c">UAN 021 111 ZIDANE</div></div>${logo(470,1390)}`}
+if(K==='b'){$('#in').innerHTML=`${logo(560,560)}<div class="x u" id=t1 style="top:806px;color:#fff;font-size:62px;font-weight:600;line-height:2.1">رمضان ہیمپرز کی بکنگ کے لیے</div><div class="x u" id=t2 style="top:958px;color:#ffe2ae;font-size:126px;font-weight:700;line-height:1.95">آج ہی رابطہ کریں</div><div class="x n" id=n style="top:1236px;color:#fff">0339 2639315</div><div class="x w" id=w style="top:1336px;color:#f3d9cf">zidane.com.pk</div>`}
+if(K==='c'){$('#bg').style.background='radial-gradient(1000px 1000px at 50% 42%,#cf3a40 0%,#b9282d 50%,#931d22 100%)';$('#in').innerHTML=`<svg class=pat width=1080 height=1920><g fill=none stroke="#fff" stroke-opacity=.055 stroke-width=3>${star()}</g></svg>${logo(600,470)}<div class="x u" id=t1 style="top:744px;color:#fff;font-size:64px;font-weight:600;line-height:2.1">رمضان ہیمپرز کی بکنگ کے لیے</div><div class="x u" id=t2 style="top:902px;color:#fff;font-size:130px;font-weight:700;line-height:1.95">آج ہی رابطہ کریں</div><div id=pill style="position:absolute;left:215px;top:1206px;width:650px;height:128px;border-radius:64px;background:#fff;box-shadow:0 18px 44px rgba(60,0,0,.28)"></div><div class="x n" id=n style="top:1228px;color:var(--red);font-size:66px">0339 2639315</div><div class="x w" id=w style="top:1380px;color:#fff">zidane.com.pk</div>`}
+const st=(id,o,y=0,s=1,r=0)=>{const e=$(id);if(e){e.style.opacity=o;e.style.transform=`translateY(${y}px) scale(${s}) rotate(${r}deg)`}};
+window.draw=(t)=>{const f=(a,d=.5)=>ss((t-a)/d),up=(a,h=36,d=.6)=>(1-eo((t-a)/d))*h;
+ if(K==='a'){const b=eo(t/.55);$('#bg').style.opacity=1;$('#s').style.clipPath=`inset(${(1-b)*1920}px 0 0 0)`;const c=spr(t-.18,1.35,.82);st('#card',cl((t-.18)/.08),(1-c)*900,1,-1.2+(1-c)*5);st('#tg',f(.75,.6),up(.75));st('#t1',f(.5),0);st('#t2',f(.62,.45),0,.94+.06*eo((t-.62)/.6));st('#n',f(1.0),0);st('#w',f(1.12),0);st('#w2',f(1.2),0);st('#lg',f(1.0,.6),up(1.0,30))}
+ else{const g=K==='c'?.25:.15;st('#lg',f(g,.6),up(g,40));st('#t1',f(g+.35),up(g+.35));st('#t2',f(g+.55,.5),up(g+.55,30),.94+.06*eo((t-g-.55)/.7));st('#pill',f(g+.95),up(g+.95,40),.9+.1*spr(t-g-.95,1.8,.7));st('#n',f(g+1.0),up(g+1.0,40));st('#w',f(g+1.15),up(g+1.15))}};
+</script>
