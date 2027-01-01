@@ -6,7 +6,7 @@ Three reels with three different moods, all made in-house without any old Zidane
 | --- | --- | --- |
 | 1. Voice Note | Phone screen: dua voice messages on the first evening of Ramadan | Done, `out/voice-note-reel.mp4` |
 | 2. Roshni | Paper model of a Karachi neighbourhood at night, one hamper lights one house | Done, `out/roshni-reel.mp4` |
-| 3. Ek Naam | Warm documentary look: "Ek naam sochiye", Rasheed Chacha at the gate | In progress |
+| 3. Ek Naam | Warm documentary look: "Ek naam sochiye", Rasheed Chacha at the gate | Done, `out/ek-naam-reel.mp4` |
 
 ## Before posting
 
@@ -59,3 +59,45 @@ Script:
 3. سو ہیمپر… اور پورا محلّہ روشن۔
 4. اِس رمضان، یہ روشنی آپ کے نام سے ہو۔
 5. رمضان ہیمپر بکنگ کے لیے، آج ہی رابطہ کریں۔
+
+## Reel 3: "Ek Naam"
+
+- Video: `out/ek-naam-reel.mp4` (44 seconds, 1080 x 1920, 12 MB)
+- Cover: `out/ek-naam-cover.jpg` (also works as a single post)
+- Full HD pictures without text, for posts and stories: `source/ek-naam/stills/`
+- Single voice lines: `source/ek-naam/voice/`
+
+WhatsApp message:
+
+> Ek naam sochiye ❤️
+> Woh, jo roz aap ke liye darwaza kholte hain.
+> Woh, jin ki chai se aap ka din shuru hota hai.
+> Ya woh team, jo poora saal aap ke saath khari rahi.
+>
+> Is dafa, chaand nikalne se pehle, un ka naam ek hamper par likh dijiye.
+>
+> Ramadan hamper booking ke liye aaj hi rabta karein:
+> 0339 2639315
+> zidane.com.pk
+
+Script:
+
+1. ایک نام سوچیے۔
+2. وہ، جو روز آپ کے لیے دروازہ کھولتے ہیں۔
+3. وہ، جن کی چائے سے آپ کا دن شروع ہوتا ہے۔
+4. یا وہ ٹیم، جو پورا سال آپ کے ساتھ کھڑی رہی۔
+5. اِس دفعہ، چاند نکلنے سے پہلے، اُن کا نام ایک ہیمپر پر لکھ دیجیے۔
+6. رشید چاچا: یہ… میرے لیے ہے؟
+   نوجوان: جی چاچا، آپ کا نام لکھا ہے۔
+7. پھر پورا رمضان، وہ آپ کا نام دعاؤں میں لیں گے۔
+8. رمضان ہیمپرز کی بکنگ کے لیے، آج ہی رابطہ کریں۔
+
+## Captions for Instagram and LinkedIn
+
+| Reel | Instagram (Roman Urdu) | LinkedIn (English) |
+| --- | --- | --- |
+| Voice Note | Ramadan ki pehli shaam. Phone par ek ke baad ek voice note, aur har ek mein sirf dua ❤️ Ek hamper, poore ghar ki duaein. Booking ke liye aaj hi rabta karein: 0339 2639315 | On the first evening of Ramadan, the best messages on your phone are not emails. They are duas. One hamper, a whole family's prayers. To book Ramadan hampers for your team, contact us today: 0339 2639315, zidane.com.pk |
+| Roshni | Ek dastak, aur ek ghar roshan. Das hamper, aur poori gali. Sau hamper, aur poora mohalla ✨ Is Ramadan, yeh roshni aap ke naam se ho. Booking ke liye aaj hi rabta karein: 0339 2639315 | One hamper lights up a home. Ten light up a street. A hundred light up a whole neighbourhood. This Ramadan, let that light carry your company's name. Contact us today: 0339 2639315, zidane.com.pk |
+| Ek Naam | Ek naam sochiye ❤️ Woh, jo roz aap ke liye darwaza kholte hain. Is dafa, chaand nikalne se pehle, un ka naam ek hamper par likh dijiye. Booking ke liye aaj hi rabta karein: 0339 2639315 | Think of one name. The guard who opens the gate for you every morning. The man whose tea starts your day. The team that stood by you all year. This Ramadan, write that name on a hamper before the moon is sighted. Contact us today: 0339 2639315, zidane.com.pk |
+
+Hashtags: #Zidane #RamadanHampers #CorporateGifting #Karachi
