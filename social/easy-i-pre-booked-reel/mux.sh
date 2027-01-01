@@ -1,0 +1,2 @@
+# mux.sh frames.mp4 sound.wav out.mp4   frames come from JPEGs (BT.601), phones expect BT.709: convert, or the brand red turns orange
+ffmpeg -v error -y -i $1 -i $2 -map 0:v -map 1:a -vf "scale=in_color_matrix=bt601:out_color_matrix=bt709:in_range=tv:out_range=tv:flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p" -c:v libx264 -preset medium -crf 21 -maxrate 4200k -bufsize 9M -profile:v high -level 4.1 -g 60 -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv -c:a aac -b:a 192k -ar 48000 -movflags +faststart -t 31.9 $3
