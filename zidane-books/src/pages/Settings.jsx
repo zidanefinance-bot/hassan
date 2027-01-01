@@ -260,6 +260,7 @@ export default function Settings() {
             <div className="row-2"><Field label="Phone"><input {...co("phone")} /></Field><Field label="Email"><input {...co("email")} /></Field></div>
             <div className="row-3"><Field label="Website"><input {...co("website")} /></Field><Field label="NTN"><input {...co("ntn")} /></Field><Field label="STRN"><input {...co("strn")} /></Field></div>
             <Field label="Invoice footer"><input value={s.invoiceFooter || ""} onChange={(e) => setS({ ...s, invoiceFooter: e.target.value })} /></Field>
+            <Field label="Purchase order delivery instructions (printed on every PO)"><textarea rows={3} value={s.poDeliveryNote || ""} onChange={(e) => setS({ ...s, poDeliveryNote: e.target.value })} /></Field>
           </section>
           <section className="card form">
             <h3>Pak Supplies (second company)</h3>

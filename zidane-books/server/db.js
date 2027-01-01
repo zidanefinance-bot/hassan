@@ -191,6 +191,8 @@ export const DEFAULT_SETTINGS = {
   jobExpenseCategories: ["Freight", "Loading / Unloading", "Packing", "Labour", "Vehicle", "Market expense", "Other direct cost"],
   expenseCategories: ["Rent", "Salaries", "Fuel & Transport", "Utilities", "Packaging", "Loading & Labour", "Office", "Marketing", "Bank Charges", "Other"],
   invoiceFooter: "Thank you for your business.",
+  // printed on every purchase order (old and new): where the supplier delivers, who receives, what to bring
+  poDeliveryNote: "Deliver to: Zidane Corporation Store, Plot # C-95, Sector 31-D, Korangi P&T Society, Shan Circle, 1st Floor, Korangi, Karachi\nContact person: Sajid (Store office), +92 308 6317409\nPlease bring 3 copies of your bill / delivery challan with the goods.",
   salesTargetMonthly: 0,
   expenseBudgets: {},
   lowMarginPct: 8,

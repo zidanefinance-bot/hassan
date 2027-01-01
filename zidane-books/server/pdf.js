@@ -78,6 +78,15 @@ export function documentPdf(db, docId) {
   const at = isDc ? d.deliver_to || job?.delivery_location : null; // a DC for one of several delivery points prints that point
   pdf.font("Helvetica").fontSize(9).fillColor(MUTED).text([at ? `At: ${at}` : null, c.company, at ? null : c.address, [c.phone, !isDc && c.email].filter(Boolean).join("  ·  "), [c.ntn && `NTN ${c.ntn}`, !isDc && c.strn && `STRN ${c.strn}`].filter(Boolean).join("  ·  ")].filter(Boolean).join("\n"));
   y = pdf.y + 16;
+  // a purchase order says where to deliver, who receives it and what to bring (Settings → PO delivery note)
+  const poNote = d.kind === "po" ? String(getSetting(db, "poDeliveryNote") || "").trim() : "";
+  if (poNote) {
+    const h = pdf.font("Helvetica").fontSize(9).heightOfString(poNote, { width: W - 16 });
+    pdf.rect(L, y - 4, W, h + 24).fill("#F3F4F7");
+    pdf.fillColor(MUTED).fontSize(8).text("DELIVERY INSTRUCTIONS", L + 8, y);
+    pdf.fillColor(INK).font("Helvetica").fontSize(9).text(poNote, L + 8, pdf.y + 2, { width: W - 16 });
+    y = pdf.y + 18;
+  }
 
   // lines
   const cols = isDc ? [["#", 24, "left"], ["Item", W - 24 - 140, "left"], ["Quantity", 140, "right"]]
